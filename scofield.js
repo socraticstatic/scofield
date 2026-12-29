@@ -2,7 +2,8 @@
   "use strict";
   var page = document.getElementById("page");
   var book = document.body.dataset.book;
-  if (!page || !book) return;
+  var flow = page && page.querySelector(".flow");
+  if (!page || !book || !flow) return;
 
   var wide = window.matchMedia("(min-width: 1180px)");
   var notes = Array.prototype.slice.call(page.querySelectorAll(".note"));
@@ -18,35 +19,44 @@
     var read = document.body.classList.contains("read");
     if (!wide.matches || read) {
       notes.forEach(function (n) { n.style.top = ""; });
-      page.style.minHeight = "";
+      flow.style.minHeight = "";
       return;
     }
-    var base = page.getBoundingClientRect().top;
+    var base = flow.getBoundingClientRect().top;
     var wants = notes.map(function (n) {
-      n.classList.remove("tight", "line");
+      n.classList.remove("tight", "slim", "line");
+      n.style.removeProperty("--lines");
       var a = anchorOf(n);
-      return a ? a.getBoundingClientRect().top - base + 5 : null;
+      return a ? a.getBoundingClientRect().top - base + 1 : null;
     });
     var floor = 0;
     notes.forEach(function (n, i) {
       var top = Math.max(wants[i] === null ? floor : wants[i], floor);
       n.style.top = top + "px";
-      // A long note folds to the room it has before the next note's words:
-      // six lines, then two, then its headword alone. It opens on hover.
-      // A short note folds only once it has already slipped below its words.
+      // A long note folds by degrees to the room it has before the next note's
+      // words: fewer lines, then its headword and its thread, then the headword
+      // alone. It opens on hover. A short note folds only once it has already
+      // slipped below its words.
       var long = n.classList.contains("long");
       var late = wants[i] !== null && top - wants[i] > 90;
       var next = i + 1 < notes.length && wants[i + 1] !== null ? wants[i + 1] : Infinity;
       var room = next - top - GAP;
       if (n.offsetHeight > room && (long || late)) {
         n.classList.add("tight");
-        if (long && n.offsetHeight > room) { n.classList.remove("tight"); n.classList.add("line"); }
+        var k = long ? 3 : 2;
+        n.style.setProperty("--lines", k);
+        while (n.offsetHeight > room && k > 1) n.style.setProperty("--lines", --k);
+        if (long && n.offsetHeight > room) {
+          n.style.removeProperty("--lines");
+          n.classList.remove("tight"); n.classList.add("slim");
+          if (n.offsetHeight > room) { n.classList.remove("slim"); n.classList.add("line"); }
+        }
       }
       floor = top + n.offsetHeight + GAP;
     });
-    page.style.minHeight = floor + 40 + "px";
+    flow.style.minHeight = floor + "px";
   }
-  var GAP = 14;
+  var GAP = 18;
 
   // --------------------------------------------- note and words light up
   function pair(note, on) {
@@ -190,7 +200,7 @@
   page.addEventListener("click", function (e) {
     var more = e.target.closest(".more");
     if (more) { openNote(more.closest(".note")); return; }
-    var folded = e.target.closest(".note.tight, .note.line");
+    var folded = e.target.closest(".note.tight, .note.slim, .note.line");
     if (folded && !e.target.closest("a")) { openNote(folded); return; }
     var m = e.target.closest("mark.lem");
     if (m && !document.body.classList.contains("read")) {
@@ -273,7 +283,7 @@
     keep.type = "button"; keep.className = "keeper";
     if (window.__desk) window.__desk.bind(keep, { id: book + ".leaf" + l[0], kind: "page", leaf: l[0], text: "",
       ref: "The 1917 page from " + document.querySelector(".bt").textContent + " " + l[1] + ":" + l[2],
-      href: book + ".html#v" + l[1] + "-" + l[2] }, "Keep this page");
+      href: book + "-" + l[1] + ".html#v" + l[1] + "-" + l[2] }, "Keep this page");
     else keep.hidden = true;
     var keepLine = document.createElement("p");
     keepLine.className = "keepline";
@@ -282,14 +292,31 @@
     if (!pageSheet.open) pageSheet.showModal();
     pageSheet.scrollTop = 0;
   }
-  if (leafButton) leafButton.addEventListener("click", function () {
+  function openLeaf() {
+    if (!leaves.length) return;
     var t = topVerse();
     showLeaf(leafFor(t[0], t[1]));
-  });
+  }
+  if (leafButton) leafButton.addEventListener("click", openLeaf);
+  // The page of 1917 in the rail follows the passage under the reader's eye.
+  var plate = document.getElementById("plate"), plateSaid = document.getElementById("plate-n"), plateLeaf = 0;
+  if (plate) plate.addEventListener("click", openLeaf);
+  function followPlate() {
+    if (!plate || !leaves.length || !wide.matches) return;
+    var t = topVerse(), l = leaves[leafFor(t[0], t[1])][0];
+    if (l === plateLeaf) return;
+    var first = !plateLeaf;
+    plateLeaf = l;
+    if (first && plate.firstChild.src.slice(-8) === ("000" + l).slice(-4) + ".jpg") return;
+    plate.firstChild.removeAttribute("height");
+    plate.firstChild.src = "pages/t/" + ("000" + l).slice(-4) + ".jpg";
+    if (plateSaid) plateSaid.textContent = "Page " + (l - 10) + ", 1917";
+  }
 
   load(book).then(function (d) {
     leaves = d.leaf || [];
     if (leafButton && leaves.length) leafButton.hidden = false;
+    followPlate();
     Object.keys(d.cited).forEach(function (key) {
       var v = document.getElementById("v" + key.replace(":", "-"));
       var num = v && v.querySelector(".vn, .cn");
@@ -336,25 +363,22 @@
   });
   citeButton.addEventListener("click", function () { cite = !cite; apply(mode, cite); });
 
-  document.getElementById("book").addEventListener("change", function () {
-    location.href = this.value + ".html";
-  });
-  var chapterPick = document.getElementById("chapter");
-  chapterPick.addEventListener("change", function () {
-    document.getElementById(this.value).scrollIntoView();
-  });
-  var chapters = Array.prototype.slice.call(page.querySelectorAll(".ch"));
+  var ticking = false;
   window.addEventListener("scroll", function () {
-    var current = chapters[0];
-    for (var i = 0; i < chapters.length; i++) {
-      if (chapters[i].getBoundingClientRect().top < 120) current = chapters[i]; else break;
-    }
-    if (current && chapterPick.value !== current.id) chapterPick.value = current.id;
-    showEra(current);
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; followPlate(); });
   }, { passive: true });
-  var era = document.getElementById("era");
-  function showEra(ch) { if (era && ch) era.textContent = ch.dataset.date || ""; }
-  showEra(chapters[0]);
+
+  // On a phone the view buttons live in the bar's Menu; on a wider screen, in the rail.
+  var views = document.getElementById("views"), rail = page.querySelector(".rail"), ctl = document.getElementById("ctl");
+  var phone = window.matchMedia("(max-width: 700px)");
+  function seat() {
+    if (!views || !rail || !ctl) return;
+    if (phone.matches) ctl.insertBefore(views, ctl.firstChild); else rail.insertBefore(views, rail.firstChild);
+  }
+  seat();
+  phone.addEventListener("change", function () { seat(); layout(); });
 
   // ---------------------------------------------------------------- start
   apply(mode, cite);
@@ -366,7 +390,7 @@
     if (location.hash) {
       var t = document.getElementById(location.hash.slice(1));
       // arrive, do not travel; a chapter opens at its head, a verse or note mid-screen
-      if (t) t.scrollIntoView({ block: t.classList.contains("ch") ? "start" : "center", behavior: "instant" });
+      if (t) t.scrollIntoView({ block: t.classList.contains("chead") || t.classList.contains("sub") ? "start" : "center", behavior: "instant" });
     }
   });
 })();

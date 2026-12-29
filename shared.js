@@ -33,9 +33,53 @@
     var c = m[2] ? +m[2] : 0, v = m[3] ? +m[3] : 0;
     if (c > b[2]) return null;
     return { id: b[0], name: b[1], c: c, v: v,
-      href: b[0] + ".html" + (c ? (v ? "#v" + c + "-" + v : "#c" + c) : "") };
+      href: c ? b[0] + "-" + c + ".html" + (v ? "#v" + c + "-" + v : "") : b[0] + ".html" };
   }
   window.__parseRef = parseRef;
+  // An address written before each chapter had its own page (ROM.html#v3-21),
+  // from the database or a card kept on the desk, as the address it has now.
+  function chaptered(href) {
+    var m = /^([1-3A-Z][A-Z0-9]{2})\.html#(?:([vn])(\d+)-(\d+[a-z]?)|c(\d+))$/.exec(href || "");
+    if (!m) return href;
+    var c = +(m[5] || m[3]), i, n = 0;
+    for (i = 0; i < BOOKS.length; i++) if (BOOKS[i][0] === m[1]) n = BOOKS[i][2];
+    if (c < 1 || c > n) return m[1] + ".html";
+    return m[1] + "-" + c + ".html" + (m[5] ? "" : "#" + m[2] + m[3] + "-" + m[4]);
+  }
+  window.__chaptered = chaptered;
+  ["pointerdown", "focusin", "click"].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a) return;
+      var was = a.getAttribute("href"), now = chaptered(was);
+      if (now !== was) a.setAttribute("href", now);
+    }, true);
+  });
+
+  // ------------------------------------------------- book and chapter lists
+  var cur = document.body.dataset.book, bookPick = document.getElementById("book"), chPick = document.getElementById("chapter");
+  function option(sel, value, text, on) {
+    var o = document.createElement("option");
+    o.value = value; o.textContent = text; o.selected = !!on;
+    sel.appendChild(o);
+  }
+  if (cur && bookPick && BOOKS.length) {
+    bookPick.textContent = "";
+    BOOKS.forEach(function (b) { option(bookPick, b[0], b[1], b[0] === cur); });
+    bookPick.addEventListener("change", function () { location.href = this.value + ".html"; });
+  }
+  if (cur && chPick && BOOKS.length) {
+    var at = chPick.value, count = 0, k;
+    BOOKS.forEach(function (b) { if (b[0] === cur) count = b[2]; });
+    chPick.textContent = "";
+    if (!at) option(chPick, "", "Chapter", true);
+    for (k = 1; k <= count; k++) option(chPick, "c" + k, String(k), "c" + k === at);
+    chPick.addEventListener("change", function () {
+      if (this.value) location.href = cur + "-" + this.value.slice(1) + ".html";
+    });
+    // back from another chapter, the list says where the reader is again
+    window.addEventListener("pageshow", function () { chPick.value = at; if (bookPick) bookPick.value = cur; });
+  }
 
   var box = document.getElementById("go");
   if (box) {
@@ -59,7 +103,7 @@
       leave();
       var here = location.pathname.split("/").pop();
       location.href = r ? r.href : "search.html?q=" + encodeURIComponent(q);
-      if (r && here === r.id + ".html") { box.value = ""; box.blur(); }
+      if (r && here === r.href.split("#")[0]) { box.value = ""; box.blur(); }
     });
     document.addEventListener("keydown", function (e) {
       var t = e.target.tagName;
@@ -91,8 +135,7 @@
       hash = "#" + note.id;
       label += " " + note.querySelector(".at").textContent;
     } else if (pick && document.body.dataset.book) {
-      hash = "#" + pick.value;
-      label += " " + pick.value.slice(1);
+      if (pick.value) { hash = "#" + pick.value; label += " " + pick.value.slice(1); }
     } else if (document.body.dataset.trail) {
       label = document.body.dataset.trail;
       hash = location.search + location.hash;

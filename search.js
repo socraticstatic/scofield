@@ -77,13 +77,13 @@
     }
     section("In Scofield\u2019s notes", notes, 80, function (r) {
       var b = BOOKS[r[0]];
-      return '<a href="' + b[0] + ".html#" + r[3] + '"><span class="at">' + esc(b[1]) + (r[1] ? " " + r[1] + ":" + r[2] : "") +
+      return '<a href="' + (r[1] ? b[0] + "-" + r[1] + ".html#" + r[3] : b[0] + ".html") + '"><span class="at">' + esc(b[1]) + (r[1] ? " " + r[1] + ":" + r[2] : "") +
         "</span>" + (r[4] ? '<span class="hw">' + esc(r[4]) + "</span>" : "") + "</a><span class=\"t\">" +
         mark(clip(r[5], ts, 260), ts) + "</span>";
     }, f.n_notes);
     section("In the scripture", verses, 300, function (r) {
       var b = BOOKS[r[0]];
-      return '<a href="' + b[0] + ".html#v" + r[1] + "-" + r[2] + '"><span class="at">' + esc(b[1]) + " " + r[1] + ":" + r[2] +
+      return '<a href="' + b[0] + "-" + r[1] + ".html#v" + r[1] + "-" + r[2] + '"><span class="at">' + esc(b[1]) + " " + r[1] + ":" + r[2] +
         "</span></a><span class=\"t\">" + mark(r[3], ts) + "</span>";
     }, f.n_verses);
   }

@@ -69,13 +69,13 @@
     var verseItem = function (v) {
       var m = /^v(\d+)-(\d+)$/.exec(v.id), copy = v.cloneNode(true);
       Array.prototype.forEach.call(copy.querySelectorAll(".vn, .cn"), function (n) { n.remove(); });
-      return { id: book + "." + v.id, kind: "verse", ref: name + " " + m[1] + ":" + m[2], href: book + ".html#" + v.id,
+      return { id: book + "." + v.id, kind: "verse", ref: name + " " + m[1] + ":" + m[2], href: book + "-" + m[1] + ".html#" + v.id,
         text: copy.textContent.replace(/\s+/g, " ").trim(), leaf: window.__leafAt ? window.__leafAt(+m[1], +m[2]) : null };
     };
     var noteItem = function (n) {
       var m = /^v(\d+)-(\d+)$/.exec(n.dataset.v || ""), hw = n.querySelector(".hw"), nb = n.querySelector(".nb");
       return { id: book + "." + n.id, kind: "note", ref: name + (m ? " " + m[1] + ":" + m[2] : ""), head: hw ? hw.textContent : "",
-        href: book + ".html#" + n.id, text: nb ? nb.textContent.replace(/\s+/g, " ").trim() : "",
+        href: book + (m ? "-" + m[1] : "") + ".html#" + n.id, text: nb ? nb.textContent.replace(/\s+/g, " ").trim() : "",
         leaf: m && window.__leafAt ? window.__leafAt(+m[1], +m[2]) : null };
     };
     Array.prototype.forEach.call(page.querySelectorAll(".note .nh"), function (nh) {
@@ -329,7 +329,7 @@
       if (state.items.some(function (i) { return i.id === id; })) { addTold.textContent = ref + " is already on the desk."; return; }
       var leaf = null;
       (d.leaf || []).forEach(function (l) { if (l[1] < r.c || (l[1] === r.c && l[2] <= r.v)) leaf = l[0]; });
-      state.items.push({ id: id, kind: "verse", ref: ref, href: r.id + ".html#v" + r.c + "-" + r.v, text: texts.join(" "), leaf: leaf });
+      state.items.push({ id: id, kind: "verse", ref: ref, href: r.id + "-" + r.c + ".html#v" + r.c + "-" + r.v, text: texts.join(" "), leaf: leaf });
       saveNow(); cards();
       addBox.value = "";
       addTold.textContent = "Added " + ref + (span && lastV < end ? ". The chapter ends there." : ".");
