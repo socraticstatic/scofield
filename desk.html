@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The desk · Scofield 1917</title>
+<meta name="description" content="C. I. Scofield’s notes of 1917, set beside the King James text they explain, with every cross-reference followed.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5f0e6'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='22' text-anchor='middle' fill='%238c1d18'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="scofield.css">
+</head>
+<body data-book="" data-trail="The desk">
+<header class="bar"><div class="lead"><a class="home" href="index.html">Scofield <span>1917</span></a><form class="go" role="search"><label class="sr" for="go">Go to a passage, or search</label><input id="go" type="search" placeholder="Rom 3:24, or search" autocomplete="off" spellcheck="false"><span id="go-hint" class="hint" hidden></span></form></div><div class="mid"></div><nav class="ctl" id="ctl"><a href="threads.html">Threads</a><a href="map.html">Map</a><a href="notes.html">Notes</a><a href="desk.html" class="desk-link">Desk<span id="desk-n"></span></a></nav></header>
+<main class="desk-page">
+<header class="desk-head"><p class="eyebrow">The desk</p>
+<h1>What you kept, in your order.</h1>
+<p class="lede">Gather what you mean to use: verses, Scofield’s notes, a thread, a page of the 1917
+edition. Set them in order and write beside them. Nothing here is written for you. Every card carries its
+source, and his notes stay in his own words, so a hearer can check them. What you keep and write is saved
+in this browser only and is sent nowhere.</p></header>
+<div class="desk">
+<section class="pile" aria-label="What you kept">
+<form class="add" id="add"><label class="sr" for="add-ref">Add a passage</label>
+<input id="add-ref" type="text" autocomplete="off" spellcheck="false" placeholder="Add a passage: John 3:16-18">
+<button type="submit">Add</button></form>
+<p class="add-told" id="add-told" role="status" aria-live="polite"></p>
+<p class="count" id="count"></p>
+<p class="undo" id="undo" role="status" hidden></p>
+<p class="empty" id="empty">Nothing is kept yet. Type a passage above. Or open a book, say
+<a href="JHN.html#v3-16">John 3</a>, and touch a verse: a <b>Keep</b> appears beside it. Every note of his has a
+Keep at its head, and so has each <a href="threads.html">thread</a> and each page of 1917.</p>
+<ol id="kept" class="kept"></ol>
+</section>
+<section class="write" aria-label="What you write">
+<label class="field"><span>Title</span><input id="desk-title" type="text" autocomplete="off" placeholder="Untitled"></label>
+<label class="field"><span>Frame</span><select id="frame"></select></label>
+<p class="frame-by" id="frame-by"></p>
+<div id="boxes"></div>
+<p class="out"><button type="button" id="copy">Copy as Markdown</button><button type="button" id="download">Download</button>
+<button type="button" id="print">Print</button><button type="button" id="clear" class="quiet">Clear the desk</button></p>
+<p class="told" id="told" role="status" aria-live="polite"></p>
+</section>
+</div>
+</main>
+<script src="books.js"></script>
+<script src="shared.js"></script>
+<script src="scofield.js"></script>
+<script src="desk.js"></script>
+</body>
+</html>

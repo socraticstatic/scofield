@@ -1,0 +1,372 @@
+(function () {
+  "use strict";
+  var page = document.getElementById("page");
+  var book = document.body.dataset.book;
+  if (!page || !book) return;
+
+  var wide = window.matchMedia("(min-width: 1180px)");
+  var notes = Array.prototype.slice.call(page.querySelectorAll(".note"));
+  var cache = {};
+
+  function anchorOf(note) {
+    return page.querySelector('mark.lem[data-n="' + note.id + '"]') ||
+      document.getElementById(note.dataset.v);
+  }
+
+  // ------------------------------------------------ notes level with text
+  function layout() {
+    var read = document.body.classList.contains("read");
+    if (!wide.matches || read) {
+      notes.forEach(function (n) { n.style.top = ""; });
+      page.style.minHeight = "";
+      return;
+    }
+    var base = page.getBoundingClientRect().top;
+    var wants = notes.map(function (n) {
+      n.classList.remove("tight", "line");
+      var a = anchorOf(n);
+      return a ? a.getBoundingClientRect().top - base + 5 : null;
+    });
+    var floor = 0;
+    notes.forEach(function (n, i) {
+      var top = Math.max(wants[i] === null ? floor : wants[i], floor);
+      n.style.top = top + "px";
+      // A long note folds to the room it has before the next note's words:
+      // six lines, then two, then its headword alone. It opens on hover.
+      // A short note folds only once it has already slipped below its words.
+      var long = n.classList.contains("long");
+      var late = wants[i] !== null && top - wants[i] > 90;
+      var next = i + 1 < notes.length && wants[i + 1] !== null ? wants[i + 1] : Infinity;
+      var room = next - top - GAP;
+      if (n.offsetHeight > room && (long || late)) {
+        n.classList.add("tight");
+        if (long && n.offsetHeight > room) { n.classList.remove("tight"); n.classList.add("line"); }
+      }
+      floor = top + n.offsetHeight + GAP;
+    });
+    page.style.minHeight = floor + 40 + "px";
+  }
+  var GAP = 14;
+
+  // --------------------------------------------- note and words light up
+  function pair(note, on) {
+    var a = anchorOf(note);
+    note.classList.toggle("on", on);
+    if (a) a.classList.toggle("on", on);
+  }
+  notes.forEach(function (n) {
+    n.addEventListener("mouseenter", function () { pair(n, true); });
+    n.addEventListener("mouseleave", function () { pair(n, false); });
+  });
+  page.addEventListener("mouseover", function (e) {
+    var m = e.target.closest("mark.lem");
+    if (m) pair(document.getElementById(m.dataset.n), true);
+  });
+  page.addEventListener("mouseout", function (e) {
+    var m = e.target.closest("mark.lem");
+    if (m) pair(document.getElementById(m.dataset.n), false);
+  });
+
+  // -------------------------------------------------------------- data
+  // Each book's verses and citations arrive as a script, so the edition
+  // works from a server or straight from disk.
+  var waiting = {};
+  window.__scofield = function (id, data) { if (waiting[id]) waiting[id](data); };
+  function load(id) {
+    if (!cache[id]) {
+      cache[id] = new Promise(function (resolve, reject) {
+        waiting[id] = resolve;
+        var s = document.createElement("script");
+        s.src = "data/" + id + ".js";
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    return cache[id];
+  }
+
+  // ------------------------------------------------------------ popover
+  var pop = document.createElement("div");
+  pop.className = "pop";
+  pop.hidden = true;
+  var popOwner = null;
+  var hideTimer = 0;
+
+  function place(target, host) {
+    host.appendChild(pop);
+    pop.hidden = false;
+    var r = target.getBoundingClientRect();
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.min(Math.max(12, r.left), window.innerWidth - w - 12);
+    var top = r.bottom + 8;
+    if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 8);
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+  }
+  function hide() { pop.hidden = true; popOwner = null; }
+
+  function showVerses(link) {
+    var parts = link.dataset.r.split(";");
+    popOwner = link;
+    Promise.all(parts.map(function (p) {
+      var m = /^(\w+) (\d+):(\d+)-(\d+)$/.exec(p);
+      return load(m[1]).then(function (d) {
+        var out = [];
+        for (var v = +m[3]; v <= Math.min(+m[4], +m[3] + 5); v++) {
+          var t = d.v[m[2] + ":" + v];
+          if (t) out.push({ n: v, t: t });
+        }
+        return { more: +m[4] > +m[3] + 5, verses: out };
+      });
+    })).then(function (groups) {
+      if (popOwner !== link) return;
+      pop.textContent = "";
+      var h = document.createElement("h4");
+      h.textContent = link.textContent.trim().replace(/[,;.]+$/, "");
+      pop.appendChild(h);
+      groups.forEach(function (g) {
+        var p = document.createElement("p");
+        g.verses.forEach(function (x) {
+          var s = document.createElement("sup");
+          s.textContent = x.n;
+          p.appendChild(s);
+          p.appendChild(document.createTextNode(x.t + " "));
+        });
+        if (g.more) p.appendChild(document.createTextNode("\u2026"));
+        if (g.verses.length) pop.appendChild(p);
+      });
+      place(link, link.closest("dialog") || document.body);
+    });
+  }
+
+  document.addEventListener("mouseover", function (e) {
+    var link = e.target.closest && e.target.closest("a.ref");
+    if (link) { clearTimeout(hideTimer); showVerses(link); }
+  });
+  document.addEventListener("mouseout", function (e) {
+    var link = e.target.closest && e.target.closest("a.ref");
+    if (link && popOwner === link) hideTimer = setTimeout(hide, 120);
+  });
+  document.addEventListener("focusin", function (e) {
+    var link = e.target.closest && e.target.closest("a.ref");
+    if (link) showVerses(link);
+  });
+  window.addEventListener("scroll", function () {
+    if (popOwner && popOwner.classList && popOwner.classList.contains("ref")) hide();
+  }, { passive: true });
+
+  // ------------------------------------------------------ the long notes
+  var sheet = document.createElement("dialog");
+  sheet.className = "sheet";
+  document.body.appendChild(sheet);
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener("close", hide);
+
+  function openNote(note) {
+    var verse = document.getElementById(note.dataset.v);
+    var name = document.querySelector(".bt").textContent;
+    var head = note.querySelector(".hw");
+    sheet.textContent = "";
+    var close = document.createElement("button");
+    close.className = "close"; close.type = "button"; close.textContent = "Close";
+    close.addEventListener("click", function () { sheet.close(); });
+    var where = document.createElement("p");
+    where.className = "where";
+    where.textContent = name + " " + note.querySelector(".at").textContent;
+    var h = document.createElement("h2");
+    h.textContent = head ? head.textContent : "Note";
+    var v = document.createElement("p");
+    v.className = "verse";
+    v.textContent = verse ? verse.textContent.replace(/^\d+/, "").trim() : "";
+    var body = document.createElement("div");
+    body.className = "body";
+    body.innerHTML = note.querySelector(".nb").innerHTML;
+    body.tabIndex = -1;
+    body.autofocus = true;
+    [close, where, h, v, body].forEach(function (el) { sheet.appendChild(el); });
+    sheet.showModal();
+    sheet.scrollTop = 0;
+  }
+  page.addEventListener("click", function (e) {
+    var more = e.target.closest(".more");
+    if (more) { openNote(more.closest(".note")); return; }
+    var folded = e.target.closest(".note.tight, .note.line");
+    if (folded && !e.target.closest("a")) { openNote(folded); return; }
+    var m = e.target.closest("mark.lem");
+    if (m && !document.body.classList.contains("read")) {
+      var n = document.getElementById(m.dataset.n);
+      if (n.classList.contains("long")) openNote(n);
+      else n.scrollIntoView({ block: "center" });
+    }
+  });
+  // A link inside the sheet that stays in this book closes the sheet first.
+  sheet.addEventListener("click", function (e) {
+    var a = e.target.closest("a");
+    if (a) sheet.close();
+  });
+
+  // ---------------------------------------------------------- citations
+  function showCited(mark, items) {
+    popOwner = mark;
+    pop.textContent = "";
+    var h = document.createElement("h4");
+    h.textContent = "Cited in " + items.length + (items.length === 1 ? " note" : " notes");
+    var ul = document.createElement("ul");
+    items.forEach(function (it) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = it[1]; a.textContent = it[0];
+      li.appendChild(a); ul.appendChild(li);
+    });
+    pop.appendChild(h); pop.appendChild(ul);
+    place(mark, document.body);
+  }
+  // ------------------------------------------------- the page as printed
+  var leafButton = document.getElementById("leaf");
+  var leaves = [];
+  function topVerse() {
+    var vs = page.querySelectorAll(".v");
+    var lo = 0, hi = vs.length - 1;
+    while (lo < hi) {             // first verse whose foot is below the bar
+      var mid = (lo + hi) >> 1;
+      if (vs[mid].getBoundingClientRect().bottom < 70) lo = mid + 1; else hi = mid;
+    }
+    var m = /^v(\d+)-(\d+)$/.exec(vs[lo].id);
+    return [+m[1], +m[2]];
+  }
+  function leafFor(c, v) {
+    var best = leaves[0];
+    for (var i = 0; i < leaves.length; i++) {
+      if (leaves[i][1] < c || (leaves[i][1] === c && leaves[i][2] <= v)) best = leaves[i]; else break;
+    }
+    return leaves.indexOf(best);
+  }
+  window.__leafAt = function (c, v) { return leaves.length ? leaves[leafFor(c, v)][0] : null; };
+  var pageSheet = document.createElement("dialog");
+  pageSheet.className = "sheet leaf";
+  document.body.appendChild(pageSheet);
+  pageSheet.addEventListener("click", function (e) { if (e.target === pageSheet) pageSheet.close(); });
+  function showLeaf(i) {
+    var l = leaves[i];
+    pageSheet.textContent = "";
+    var close = document.createElement("button");
+    close.className = "close"; close.type = "button"; close.textContent = "Close";
+    close.addEventListener("click", function () { pageSheet.close(); });
+    var where = document.createElement("p");
+    where.className = "where";
+    where.textContent = "The 1917 page \u00b7 from " + document.querySelector(".bt").textContent + " " + l[1] + ":" + l[2];
+    var nav = document.createElement("p");
+    nav.className = "turn";
+    [["\u2190 Page before", i - 1], ["Page after \u2192", i + 1]].forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = t[0]; b.disabled = t[1] < 0 || t[1] >= leaves.length;
+      b.addEventListener("click", function () { showLeaf(t[1]); });
+      nav.appendChild(b);
+    });
+    var img = document.createElement("img");
+    img.alt = "Scan of the page of the 1917 Scofield Reference Bible that begins at " + l[1] + ":" + l[2];
+    img.src = "pages/" + ("000" + l[0]).slice(-4) + ".jpg";
+    var credit = document.createElement("p");
+    credit.className = "credit";
+    credit.textContent = "Scan: Graduate Theological Union copy, Internet Archive (scofieldreferenc0000revc).";
+    var keep = document.createElement("button");
+    keep.type = "button"; keep.className = "keeper";
+    if (window.__desk) window.__desk.bind(keep, { id: book + ".leaf" + l[0], kind: "page", leaf: l[0], text: "",
+      ref: "The 1917 page from " + document.querySelector(".bt").textContent + " " + l[1] + ":" + l[2],
+      href: book + ".html#v" + l[1] + "-" + l[2] }, "Keep this page");
+    else keep.hidden = true;
+    var keepLine = document.createElement("p");
+    keepLine.className = "keepline";
+    keepLine.appendChild(keep);
+    [close, where, nav, keepLine, img, credit].forEach(function (el) { pageSheet.appendChild(el); });
+    if (!pageSheet.open) pageSheet.showModal();
+    pageSheet.scrollTop = 0;
+  }
+  if (leafButton) leafButton.addEventListener("click", function () {
+    var t = topVerse();
+    showLeaf(leafFor(t[0], t[1]));
+  });
+
+  load(book).then(function (d) {
+    leaves = d.leaf || [];
+    if (leafButton && leaves.length) leafButton.hidden = false;
+    Object.keys(d.cited).forEach(function (key) {
+      var v = document.getElementById("v" + key.replace(":", "-"));
+      var num = v && v.querySelector(".vn, .cn");
+      if (!num) return;
+      num.classList.add("cited");
+      num.title = d.cited[key].length + " citing";
+      num.addEventListener("click", function (e) {
+        if (!document.body.classList.contains("cite")) return;
+        e.stopPropagation();
+        if (popOwner === num) hide(); else showCited(num, d.cited[key]);
+      });
+    });
+  });
+  document.addEventListener("click", function (e) {
+    if (!pop.hidden && !pop.contains(e.target) && popOwner && !popOwner.contains(e.target)) hide();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
+
+  // ------------------------------------------------------------ controls
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll("[data-mode]"));
+  var citeButton = document.getElementById("cite");
+  function apply(mode, cite) {
+    document.body.classList.toggle("read", mode === "read");
+    document.body.classList.toggle("cite", cite && mode !== "read");
+    modeButtons.forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    });
+    citeButton.setAttribute("aria-pressed", String(cite && mode !== "read"));
+    citeButton.disabled = mode === "read";
+    try {
+      localStorage.setItem("scofield.mode", mode);
+      localStorage.setItem("scofield.cite", cite ? "1" : "");
+    } catch (err) { /* private windows refuse storage; the view still changes */ }
+    hide();
+    layout();
+  }
+  var mode = "study", cite = false;
+  try {
+    mode = localStorage.getItem("scofield.mode") || "study";
+    cite = !!localStorage.getItem("scofield.cite");
+  } catch (err) { /* defaults stand */ }
+  modeButtons.forEach(function (b) {
+    b.addEventListener("click", function () { mode = b.dataset.mode; apply(mode, cite); });
+  });
+  citeButton.addEventListener("click", function () { cite = !cite; apply(mode, cite); });
+
+  document.getElementById("book").addEventListener("change", function () {
+    location.href = this.value + ".html";
+  });
+  var chapterPick = document.getElementById("chapter");
+  chapterPick.addEventListener("change", function () {
+    document.getElementById(this.value).scrollIntoView();
+  });
+  var chapters = Array.prototype.slice.call(page.querySelectorAll(".ch"));
+  window.addEventListener("scroll", function () {
+    var current = chapters[0];
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i].getBoundingClientRect().top < 120) current = chapters[i]; else break;
+    }
+    if (current && chapterPick.value !== current.id) chapterPick.value = current.id;
+    showEra(current);
+  }, { passive: true });
+  var era = document.getElementById("era");
+  function showEra(ch) { if (era && ch) era.textContent = ch.dataset.date || ""; }
+  showEra(chapters[0]);
+
+  // ---------------------------------------------------------------- start
+  apply(mode, cite);
+  wide.addEventListener("change", layout);
+  window.addEventListener("resize", layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+  window.addEventListener("load", function () {
+    layout();
+    if (location.hash) {
+      var t = document.getElementById(location.hash.slice(1));
+      // arrive, do not travel; a chapter opens at its head, a verse or note mid-screen
+      if (t) t.scrollIntoView({ block: t.classList.contains("ch") ? "start" : "center", behavior: "instant" });
+    }
+  });
+})();
