@@ -756,6 +756,10 @@ body.read .nk { display: none; }
 .chead .bt { font: inherit; letter-spacing: inherit; margin: 0; text-decoration: none; }
 .chead .bt:hover { color: var(--rubric); }
 .chead h1 em { font-style: normal; color: var(--rubric); }
+/* a long name is set smaller so the title keeps to its column and to one line */
+.chead.t2 h1 { font-size: 3rem; }
+.chead.t3 h1 { font-size: 2.45rem; }
+.where.tight .bk { display: none; }
 .clede { margin: 0; font-size: 1rem; line-height: 1.45; color: var(--note); max-width: 23em; font-variant-numeric: lining-nums; text-wrap: pretty; }
 .clede b { font-weight: 400; color: var(--ink); }
 
@@ -768,6 +772,7 @@ body.read .nk { display: none; }
 .fan .out.many path { opacity: 0.3; } .fan .out.some path { opacity: 0.42; } .fan .out.few path { opacity: 0.7; stroke-width: 0.8; }
 .fan .here, .thr .here { fill: var(--rubric); }
 .fan text { font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase; fill: var(--muted); font-family: var(--serif); }
+.fan .ends { display: none; }
 .fan figcaption {
   display: flex; gap: 1.4rem; justify-content: flex-end; margin-top: 0.1rem;
   color: var(--muted); font-size: 0.71rem; font-variant-numeric: lining-nums;
@@ -829,6 +834,7 @@ body.read .flow mark.lem { border-bottom-color: transparent; }
 .nh .at { margin-right: 0; }
 .nh .nk { float: none; margin-left: auto; }
 .nh .lc { display: none; color: var(--muted); font-variant-numeric: lining-nums; }
+.nh .ow { display: none; min-width: 0; flex: 1 1 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--note); }
 .note .seep { display: none; }
 .note.bare .nb { display: none; }
 .note.long .nb { -webkit-line-clamp: 4; }
@@ -850,10 +856,16 @@ body.read .flow mark.lem { border-bottom-color: transparent; }
 body.read .rail .toc { display: none; }
 
 @media (min-width: 1180px) {
-  .note {
+  /* the margin is laid out by script; with scripts off each note stays under its paragraph */
+  .js .note {
     position: absolute; left: calc(var(--tw) + var(--fgap)); width: calc(100% - var(--tw) - var(--fgap));
     max-width: 22.1rem; margin: 0;
   }
+  html:not(.js) .flow .note { max-width: var(--tw); }
+  .note.line .nh .ow, .note.slim .nh .ow { display: block; }
+  /* reading without the notes: the text takes the middle of the page */
+  body.read .cols { grid-template-columns: 9.9rem minmax(0, 1fr) 9.9rem; }
+  body.read .flow { --tw: 100%; max-width: 31rem; margin: 0 auto; }
   /* folded by degrees to the room beside the text (scofield.js); whole again under the pointer */
   .note.slim { cursor: pointer; }
   .note.tight .nb { -webkit-line-clamp: var(--lines, 2); }
@@ -863,7 +875,7 @@ body.read .rail .toc { display: none; }
   .note.slim .nh .wc { display: inline; }
   .note.sum.line .nh .wc, .note.sum.slim .nh .wc { display: none; }
   .note.sum.line .nh .lc { display: inline; }
-  .note.slim:hover {
+  .note.tight:hover, .note.slim:hover, .note.line:hover {
     z-index: 5; background: var(--paper);
     box-shadow: 0 0 0 0.55rem var(--paper), 0 0.9rem 1.4rem 0.3rem rgba(40, 30, 20, 0.14);
   }
@@ -876,6 +888,10 @@ body.read .rail .toc { display: none; }
   .note.bare.tight:hover .nb, .note.bare.line:hover .nb { display: none; }
 }
 @media (max-width: 1179px) {
+  .fan text { font-size: 13px; }
+  .where .bk { display: none; }
+  #page .chead.t2 h1 { font-size: 2.4rem; }
+  #page .chead.t3 h1 { font-size: 2rem; }
   #page { max-width: 38rem; padding: 0 1.2rem 5rem; }
   .chead { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding-top: 1.35rem; }
   .chead h1 { font-size: 2.85rem; margin: 0.6rem 0; }
@@ -922,10 +938,31 @@ body.read .rail .toc { display: none; }
 .chapters a:hover b, .chapters a:hover .hs { color: var(--rubric); }
 .chapters a:hover .la i { background: var(--rubric); opacity: 1; }
 @media (max-width: 700px) {
+  /* drawn this small the names on the line cannot be read: the two ends are named beneath it instead */
+  .where { flex-wrap: wrap; row-gap: 0.25rem; }
+  .fan text { display: none; }
+  .fan .ends {
+    display: flex; justify-content: space-between; margin: -0.5rem 0 0.45rem;
+    font-size: 0.6rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted);
+  }
   /* in the Menu the view buttons sit among its other buttons, and wrap with them */
   .bar .ctl .vw { display: contents; }
   .front { padding: 2.2rem 1.2rem 5rem; }
   .front .bt { font-size: 2.85rem; }
   .chapters-head, .chapters a { grid-template-columns: 2.3rem minmax(0, 1fr) 2rem 4.6rem; gap: 0 0.7rem; }
   .chapters-head span:nth-child(4) { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+}
+
+/* a folded note can be reached and opened without a pointer */
+.note[tabindex]:focus-visible { outline: 2px solid var(--rubric); outline-offset: 4px; }
+dialog.sheet .tail { margin-top: 1.3rem; padding-top: 1.1rem; border-top: 1px solid var(--rule); font-size: 0.86rem; }
+dialog.sheet .tail .thr { margin: 0 0 0.9rem; }
+dialog.sheet .tail .thr span, dialog.sheet .tail .to .tw { font-size: 0.74rem; }
+dialog.sheet .tail .to { margin-top: 0.5rem; }
+
+@media print {
+  .rail, nav.pn, .where a, .note .more, .note .nk, .fan .ends { display: none !important; }
+  .cols { display: block; padding-top: 1rem; }
+  .chead { break-inside: avoid; }
+  .note { break-inside: avoid; }
 }

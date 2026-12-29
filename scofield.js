@@ -23,9 +23,12 @@
       return;
     }
     var base = flow.getBoundingClientRect().top;
+    // the note the address names is the one the reader came for: it is never folded
+    var aim = decodeURIComponent(location.hash.slice(1));
     var wants = notes.map(function (n) {
       n.classList.remove("tight", "slim", "line");
       n.style.removeProperty("--lines");
+      n.removeAttribute("tabindex");
       var a = anchorOf(n);
       return a ? a.getBoundingClientRect().top - base + 1 : null;
     });
@@ -41,7 +44,8 @@
       var late = wants[i] !== null && top - wants[i] > 90;
       var next = i + 1 < notes.length && wants[i + 1] !== null ? wants[i + 1] : Infinity;
       var room = next - top - GAP;
-      if (n.offsetHeight > room && (long || late)) {
+      if (n.id !== aim && n.offsetHeight > room && (long || late)) {
+        n.tabIndex = 0;          // a folded note opens from the keyboard too
         n.classList.add("tight");
         var k = long ? 3 : 2;
         n.style.setProperty("--lines", k);
@@ -52,7 +56,8 @@
           if (n.offsetHeight > room) { n.classList.remove("slim"); n.classList.add("line"); }
         }
       }
-      floor = top + n.offsetHeight + GAP;
+      // where the next note will be pushed down anyway, stand closer
+      floor = top + n.offsetHeight + (next < top + n.offsetHeight + GAP ? 10 : GAP);
     });
     flow.style.minHeight = floor + "px";
   }
@@ -169,7 +174,9 @@
   var sheet = document.createElement("dialog");
   sheet.className = "sheet";
   document.body.appendChild(sheet);
-  sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener("click", function (e) {
+    if (e.target === sheet || (e.target.closest && e.target.closest(".tail a"))) sheet.close();
+  });
   sheet.addEventListener("close", hide);
 
   function openNote(note) {
@@ -193,10 +200,28 @@
     body.innerHTML = note.querySelector(".nb").innerHTML;
     body.tabIndex = -1;
     body.autofocus = true;
-    [close, where, h, v, body].forEach(function (el) { sheet.appendChild(el); });
+    // what the note leads to goes with it: its thread, and the notes it points to
+    var tail = document.createElement("div");
+    tail.className = "tail";
+    Array.prototype.forEach.call(note.children, function (el) {
+      if (el.classList.contains("thr") || el.classList.contains("to")) tail.appendChild(el.cloneNode(true));
+    });
+    [close, where, h, v, body].concat(tail.firstChild ? [tail] : []).forEach(function (el) { sheet.appendChild(el); });
     sheet.showModal();
     sheet.scrollTop = 0;
   }
+  page.addEventListener("keydown", function (e) {
+    var n = e.target;
+    if ((e.key === "Enter" || e.key === " ") && n.classList && n.classList.contains("note") && n.hasAttribute("tabindex")) {
+      e.preventDefault();
+      openNote(n);
+    }
+  });
+  window.addEventListener("hashchange", function () {
+    layout();
+    var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (t && t.classList.contains("note")) t.scrollIntoView({ block: "center", behavior: "instant" });
+  });
   page.addEventListener("click", function (e) {
     var more = e.target.closest(".more");
     if (more) { openNote(more.closest(".note")); return; }
@@ -205,7 +230,9 @@
     var m = e.target.closest("mark.lem");
     if (m && !document.body.classList.contains("read")) {
       var n = document.getElementById(m.dataset.n);
-      if (n.classList.contains("long")) openNote(n);
+      // in one column a note stands after its paragraph, which can be screens away:
+      // the word opens it where the reader is
+      if (n.classList.contains("long") || !wide.matches) openNote(n);
       else n.scrollIntoView({ block: "center" });
     }
   });
