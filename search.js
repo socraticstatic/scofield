@@ -24,7 +24,13 @@
   }
   function mark(text, ts) {
     var re = new RegExp("(" + ts.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "ig");
-    return esc(text).replace(re, "<mark>$1</mark>");
+    var html = "", last = 0, m;
+    while ((m = re.exec(text))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      html += esc(text.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
+      last = m.index + m[0].length;
+    }
+    return html + esc(text.slice(last));
   }
   function clip(text, ts, n) {
     if (text.length <= n) return text;

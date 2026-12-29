@@ -3,7 +3,7 @@
   --sheet: #fbf8f1;
   --ink: #1c1915;
   --note: #3b352d;
-  --muted: #7b7061;
+  --muted: #6a6052;
   --rule: #d9cfbc;
   --rubric: #8c1d18;
   --wash: rgba(140, 29, 24, 0.09);
@@ -35,8 +35,7 @@ a { color: inherit; }
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.1rem;
   white-space: nowrap;
   padding: 0.55rem 1.4rem;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--paper);
   border-bottom: 1px solid var(--rule);
   font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase;
   font-variant-numeric: lining-nums;
@@ -300,7 +299,7 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .essays li .hw, .heads li .hw { margin-right: 0.5em; }
 .essays li a, .heads li a { color: var(--muted); text-decoration: none; font-variant-numeric: lining-nums; }
 .essays li a:hover, .heads li a:hover { color: var(--rubric); }
-.essays .wc { color: var(--rule); margin-left: 0.5em; font-size: 0.9em; font-variant-numeric: lining-nums; }
+.essays .wc { color: var(--muted); margin-left: 0.5em; font-size: 0.9em; font-variant-numeric: lining-nums; }
 .jump { font-size: 0.8rem; letter-spacing: 0.12em; margin: 0 0 1.4rem; }
 .jump a { text-decoration: none; margin-right: 0.35em; }
 .jump a:hover { color: var(--rubric); }
@@ -321,7 +320,7 @@ dialog.sheet .close:hover { color: var(--rubric); }
   padding: 0.18rem 0.1rem; border-radius: 0; -webkit-appearance: none; appearance: none;
 }
 .go input::placeholder { color: var(--muted); }
-.go input:focus { outline: none; border-bottom-color: var(--rubric); }
+.go input:focus { outline: none; border-bottom-color: var(--rubric); box-shadow: 0 2px 0 var(--rubric); }
 .go .hint {
   position: absolute; left: 0; top: calc(100% + 0.35rem); white-space: nowrap;
   background: var(--ink); color: var(--paper); padding: 0.3rem 0.6rem; border-radius: 2px;
@@ -465,7 +464,7 @@ form.big input {
   flex: 1; font: inherit; font-size: 1.9rem; color: var(--ink); background: transparent; border: 0; padding: 0;
   -webkit-appearance: none; appearance: none; min-width: 0;
 }
-form.big input:focus { outline: none; }
+form.big input:focus { outline: none; box-shadow: 0 2px 0 var(--rubric); }
 form.big input::placeholder { color: var(--rule); }
 form.big button {
   font: inherit; font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase;
@@ -712,6 +711,8 @@ body.read .nk { display: none; }
   .bar.has-book.open .ctl .seg button, .bar.has-book.open .ctl .tog { padding: 0.5rem 0.75rem; }
   .bar.has-book.open .ctl a { order: 2; flex: 1 1 auto; text-align: center; padding: 0.6rem 0.55rem; border: 1px solid var(--rule); border-radius: 2px; }
   .books { grid-template-columns: minmax(0, 1fr); }
+  .bar .home, .bar .ctl > a { display: inline-flex; align-items: center; min-height: 28px; }
+  .more { padding-block: 3px; }
 }
 @media (max-width: 560px) {
   .books ol { columns: 1; }
@@ -729,3 +730,17 @@ body.read .nk { display: none; }
 .desk .add-told, .desk .undo { font-size: 0.78rem; color: var(--muted); font-style: italic; margin: 0 0 0.9rem; min-height: 1.2em; }
 .desk .undo { margin-top: -0.2rem; }
 @media print { .desk .add, .desk .add-told, .desk .undo { display: none !important; } }
+
+/* ------------------------------------------------- reach, and stillness */
+.skip { position: absolute; left: -999rem; top: 0.4rem; z-index: 30; padding: 0.45rem 0.8rem; background: var(--ink); color: var(--paper); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.skip:focus { left: 0.6rem; }
+#text { display: block; scroll-margin-top: 4.5rem; outline: none; }
+.noscript { max-width: 34rem; margin: 2rem 0; padding: 0.9rem 1.1rem; border-left: 2px solid var(--rubric); color: var(--note); }
+.card .mine:focus, .write textarea:focus, .write input:focus, .write select:focus, .desk .add input:focus { box-shadow: 0 2px 0 var(--rubric); }
+@media (hover: none) {
+  .card .tools button, .card .tools a, .write .out button, .desk .add button, .desk .undo button { min-height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

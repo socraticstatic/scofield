@@ -10,14 +10,18 @@
 <link rel="stylesheet" href="scofield.css">
 </head>
 <body data-book="">
+<a class="skip" href="#text">Skip to the text</a>
 <header class="bar"><div class="lead"><a class="home" href="index.html">Scofield <span>1917</span></a><form class="go" role="search"><label class="sr" for="go">Go to a passage, or search</label><input id="go" type="search" placeholder="Rom 3:24, or search" autocomplete="off" spellcheck="false"><span id="go-hint" class="hint" hidden></span></form></div><div class="mid"></div><nav class="ctl" id="ctl"><a href="threads.html">Threads</a><a href="map.html">Map</a><a href="notes.html">Notes</a><a href="desk.html" class="desk-link">Desk<span id="desk-n"></span></a></nav></header>
+<span id="text" tabindex="-1"></span>
 <main class="index-page search-page">
 <p class="eyebrow">Search</p>
+<h1 class="sr">Search</h1>
 <form class="big" role="search"><label class="sr" for="q">Search the scripture and the notes</label>
-<input id="q" type="search" placeholder="A word, several words, or &quot;a phrase&quot;" autocomplete="off" autofocus>
+<input id="q" type="search" aria-label="Search the verses and the notes" placeholder="A word, several words, or &quot;a phrase&quot;" autocomplete="off" autofocus>
 <button type="submit">Search</button></form>
 <p id="source" class="source left" aria-live="polite"></p>
 <div id="results" aria-live="polite"></div>
+<noscript><p class="noscript">Search needs scripts, and scripts are off in this browser. The books themselves read without them: <a href="index.html">begin from the books</a>.</p></noscript>
 </main>
 <script src="books.js"></script>
 <script src="shared.js"></script>

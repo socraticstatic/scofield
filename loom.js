@@ -232,7 +232,7 @@
       one.appendChild(ol);
       one.fan = function () { drawFan(fan, t); };
       one.fan();
-      one.scrollIntoView({ behavior: "smooth", block: "start" });
+      one.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     }
     function drawFan(c, t) {
       var dpr = window.devicePixelRatio || 1, w = c.parentNode.clientWidth, g = c.getContext("2d");
