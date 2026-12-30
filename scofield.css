@@ -990,7 +990,7 @@ body.read .rail .toc { display: none; }
   font-size: 0.9rem; line-height: 1.55;
 }
 .front .intro h2 { column-span: all; }
-.chapters-head, .chapters a { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr) 3.2rem 12rem; gap: 0 1.3rem; align-items: baseline; }
+.chapters-head, .chapters a { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) 3.2rem 12rem; gap: 0 1.3rem; align-items: baseline; }
 .chapters-head {
   font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
   padding-bottom: 0.45rem; border-bottom: 1px solid var(--ink);
@@ -1002,6 +1002,7 @@ body.read .rail .toc { display: none; }
 .chapters .hs { font-style: italic; font-size: 0.84rem; line-height: 1.4; color: var(--note); }
 .chapters .nn, .chapters .la span { font-size: 0.7rem; color: var(--muted); font-variant-numeric: lining-nums; }
 .chapters .la { display: flex; align-items: center; gap: 0.5rem; }
+.chapters .la span { align-self: baseline; }    /* the count of links stands on the line of the count of notes */
 .chapters .la i { display: block; flex: none; height: 5px; max-width: calc(100% - 2.2rem); background: var(--ink); opacity: 0.72; }
 .chapters a:hover b, .chapters a:hover .hs { color: var(--rubric); }
 .chapters a:hover .la i { background: var(--rubric); opacity: 1; }
@@ -1018,8 +1019,18 @@ body.read .rail .toc { display: none; }
   .front { padding: 2.2rem 1.2rem 5rem; }
   .front .bt { font-size: 2.85rem; }
   .loom-wrap canvas { max-width: 100%; }
-  .chapters-head, .chapters a { grid-template-columns: 2.3rem minmax(0, 1fr) 2rem 4.6rem; gap: 0 0.7rem; }
-  .chapters-head span:nth-child(4) { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  /* Four columns do not fit a phone: his headings stood two words wide and the head's labels ran
+     into each other. The headings take the width; the two counts stand on a second line under
+     them, and the head is set the same way, so each label is still over its own column. */
+  .chapters-head, .chapters a { grid-template-columns: 3.7rem 2.7rem minmax(0, 1fr); gap: 0 0.6rem; }
+  .chapters-head span:nth-child(2), .chapters .hs { grid-column: 2 / -1; }
+  .chapters-head span:nth-child(3), .chapters .nn { grid-column: 2; grid-row: 2; }
+  .chapters-head span:nth-child(4), .chapters .la { grid-column: 3; grid-row: 2; }
+  .chapters-head span:nth-child(n+3) { margin-top: 0.25rem; }
+  .chapters .nn:not(:empty), .chapters .la span:not(:empty), .chapters .la i { margin-top: 0.2rem; }
+  .chapters .hs:empty ~ .nn, .chapters .hs:empty ~ .la { grid-row: 1; margin-top: 0; }    /* a chapter he gave no heading: its counts stand beside its number */
+  .chapters .hs:empty ~ .nn:not(:empty), .chapters .hs:empty ~ .la span:not(:empty), .chapters .hs:empty ~ .la i { margin-top: 0; }
+  .chapters .la i[style="width:0%"] { display: none; }    /* a chapter nothing arrives at takes no second line */
 }
 
 /* a folded note can be reached and opened without a pointer */
@@ -1035,8 +1046,8 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
   .chead { break-inside: avoid; }
   .note { break-inside: avoid; }
 }
-/* the narrowest phones: the longest names (1 Thessalonians, Deuteronomy) stay inside the screen */
-@media (max-width: 350px) {
+/* a phone: the longest name (1 Thessalonians) is on one line inside the margins at every width */
+@media (max-width: 430px) {
   .front .bt { font-size: 12vw; overflow-wrap: break-word; }
 }
 /* Between a phone and a desk the bar stands three rows tall and stays at the top: what an address
