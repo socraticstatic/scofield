@@ -6,6 +6,18 @@
   var canvas = document.getElementById("canon");
   var db = window.__db;
   if (!canvas || !db) return;
+  // The whole figure in one screen: what is left of the window below it. Its height does not
+  // wait on its data, nor does the height of the line under it, so nothing below is moved.
+  function high(W) {
+    var top = canvas.getBoundingClientRect().top + window.scrollY;
+    return W < 700 ? Math.round(Math.max(300, Math.min(420, W * 0.95)))
+      : Math.round(Math.min(700, Math.max(400, window.innerHeight - top - 46)));
+  }
+  (function () {
+    var W = canvas.parentNode.clientWidth, line = document.getElementById("readout"), lead = canvas.getAttribute("data-lead");
+    canvas.style.width = W + "px"; canvas.style.height = high(W) + "px";
+    if (line && lead && !line.textContent) { line.textContent = lead; line.style.minHeight = line.offsetHeight + "px"; line.textContent = ""; }
+  })();
   // The database first; the copy on disk if it cannot be reached.
   db.rpc("map_overview").then(function (M) {
     db.say("db");
@@ -58,10 +70,7 @@
   function size() {
     var dpr = window.devicePixelRatio || 1;
     W = canvas.parentNode.clientWidth; PAD = W < 700 ? 8 : 28;
-    // the whole figure in one screen: what is left of the window below it
-    var top = canvas.getBoundingClientRect().top + window.scrollY;
-    H = W < 700 ? Math.round(Math.max(300, Math.min(420, W * 0.95)))
-      : Math.round(Math.min(700, Math.max(400, window.innerHeight - top - 46)));
+    H = high(W);
     mid = H / 2 - STRIP / 2;
     cw = (W - 2 * PAD) / N;
     [canvas, base].forEach(function (c) { c.width = W * dpr; c.height = H * dpr; });

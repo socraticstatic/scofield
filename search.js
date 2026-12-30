@@ -29,14 +29,28 @@
   var BEFORE = "(^|[^a-z0-9])";
   // The scripture is set with curled apostrophes and his notes with straight ones: either is the other.
   function rx(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['\u2019]"); }
+  // The scripture here keeps its old spellings: Saviour, honour, judgment, shew. A word typed
+  // the way it is spelled now is looked for both ways. The list (tools/spell.py) holds only pairs
+  // the verses bear out, and a word is matched by how it begins, so "honored" finds "honoured".
+  var SPELL = window.__spell || {}, SPELT = Object.keys(SPELL).sort(function (a, b) { return b.length - a.length; });
+  function printed(t) {
+    for (var i = 0; i < SPELT.length; i++) if (t.indexOf(SPELT[i]) === 0) return SPELL[SPELT[i]] + t.slice(SPELT[i].length);
+    return "";
+  }
+  function forms(t) { var p = printed(t); return p ? [t, p] : [t]; }
+  function either(t) { return "(?:" + forms(t).map(rx).join("|") + ")"; }
   function matcher(ts) {
     var res = ts.map(function (t) {
-      return new RegExp(BEFORE + rx(t), "i");
+      return new RegExp(BEFORE + either(t), "i");
     });
     return function (text) { for (var i = 0; i < res.length; i++) if (!res[i].test(text)) return false; return true; };
   }
   // the longest first, so that "god's" is lit whole where "god" was asked for too
-  function any(ts) { return ts.slice().sort(function (a, b) { return b.length - a.length; }).map(rx).join("|"); }
+  function any(ts) {
+    var all = [];
+    ts.forEach(function (t) { all = all.concat(forms(t)); });
+    return all.sort(function (a, b) { return b.length - a.length; }).map(rx).join("|");
+  }
   // What is lit is what was found: the letters where they begin a word, by the rule of the search.
   function mark(text, ts) {
     var re = new RegExp(BEFORE + "(" + any(ts) + ")", "ig");
@@ -72,12 +86,32 @@
   }
   // The database looks for the letters as they are sent. A word with an apostrophe is asked for
   // twice, curled for the scripture and straight for his notes, and the two answers are one.
-  function ask(ts) {
+  function asked1(ts) {
     if (!ts.some(function (t) { return t.indexOf("'") >= 0; })) return db.rpc("find", { terms: ts });
     var curled = ts.map(function (t) { return t.replace(/'/g, "\u2019"); });
     return Promise.all([db.rpc("find", { terms: curled }), db.rpc("find", { terms: ts })]).then(function (r) {
       return { n_verses: r[0].n_verses + r[1].n_verses, n_notes: r[0].n_notes + r[1].n_notes,
         verses: r[0].verses.concat(r[1].verses).slice(0, 300), notes: r[0].notes.concat(r[1].notes).slice(0, 80) };
+    });
+  }
+  // A word the scripture spells otherwise is asked for as typed and as printed. What has both
+  // spellings is in both answers: it is asked for by itself and taken off, so nothing is counted
+  // twice, and a place is listed once, in the order of the canon.
+  function ask(ts) {
+    var as = ts.map(function (t) { return printed(t) || t; });
+    if (as.join("\n") === ts.join("\n")) return asked1(ts);
+    var both = ts.concat(as.filter(function (t, i) { return t !== ts[i]; }));
+    return Promise.all([asked1(ts), asked1(as), both.length <= 8 ? asked1(both) : null]).then(function (r) {
+      var one = function (rows, n, cap, key) {
+        var seen = {}, all = [];
+        r[0][rows].concat(r[1][rows]).forEach(function (x) { var k = key(x); if (!seen[k]) { seen[k] = 1; all.push(x); } });
+        all.sort(function (a, z) { return a[0] - z[0] || a[1] - z[1] || a[2] - z[2]; });
+        var whole = r[0][rows].length >= r[0][n] && r[1][rows].length >= r[1][n];
+        return { rows: all.slice(0, cap), n: whole ? all.length : r[0][n] + r[1][n] - (r[2] ? r[2][n] : 0) };
+      };
+      var v = one("verses", "n_verses", 300, function (x) { return x[0] + " " + x[1] + " " + x[2]; });
+      var n = one("notes", "n_notes", 80, function (x) { return x[0] + " " + x[1] + " " + x[3]; });
+      return { n_verses: v.n, n_notes: n.n, verses: v.rows, notes: n.rows };
     });
   }
   // The database takes eight words, and a verse pasted whole has more. When the whole answer is

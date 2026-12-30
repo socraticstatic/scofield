@@ -46,6 +46,19 @@
 
   // ------------------------------------------------------------ the matrix
   var grid = document.getElementById("matrix");
+  // Every row and column is named, so a cell is never smaller than a legible name: ten pixels
+  // at least, and the square may run past the window. Sixty-six books: the size of the square
+  // does not wait on its data, so nothing beside or below it is moved when they come.
+  var GL = 104, GT = 96, GBARS = 46, GLEAD = "Point at a square to count its links; click it, or a pair below, to read them.";
+  function cellOf(N) {
+    var avail = Math.min(room(grid, 0), 960);
+    return Math.max(10, Math.min(13, Math.floor((avail - GT - GBARS - 8) / N * 10) / 10));
+  }
+  if (grid) (function () {
+    var N = (window.__books || []).length || 66, side = cellOf(N) * N;
+    grid.style.width = GL + side + GBARS + 8 + "px"; grid.style.height = GT + side + GBARS + 8 + "px";
+    hold(GLEAD);
+  })();
   if (grid) db.rpc("matrix_overview").then(function (d) {
     M = { books: d.books }; db.say("db");
     matrix(d.cells, function (a, z) { return db.rpc("book_links", { a: a, z: z }); });
@@ -66,13 +79,11 @@
     cells.forEach(function (c) { m[c[0]][c[1]] = c[2]; rowSum[c[0]] += c[2]; colSum[c[1]] += c[2]; });
     for (i = 0; i < N; i++) for (j = 0; j < N; j++) if (i !== j && m[i][j] > max) max = m[i][j];
     var sumMax = Math.max.apply(null, rowSum.concat(colSum));
-    var hover = null, sel = null, cell, L, T, BARS = 46;
+    var hover = null, sel = null, cell, L, T, BARS = GBARS;
     function draw() {
-      // every row and column is named, so a cell is never smaller than a legible name
-      // a name no smaller than ten pixels, so the square may run past the window
-      var avail = Math.min(room(grid, 0), 960), names = true;
-      L = 104; T = 96;
-      cell = Math.max(10, Math.min(13, Math.floor((avail - T - BARS - 8) / N * 10) / 10));
+      var names = true;
+      L = GL; T = GT;
+      cell = cellOf(N);
       var side = cell * N, c = fit(grid, L + side + BARS + 8, T + side + BARS + 8);
       grid.dataset.cell = cell; grid.dataset.left = L; grid.dataset.top = T;
       for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
@@ -128,7 +139,7 @@
     }
     var best = [0, 0];
     for (i = 0; i < N; i++) for (j = 0; j < N; j++) if (i !== j && m[i][j] > m[best[0]][best[1]] || (best[0] === best[1] && i !== j)) best = [i, j];
-    var lead = "Point at a square to count its links; click it, or a pair below, to read them.";
+    var lead = GLEAD;
     grid.addEventListener("mousemove", function (e) { hover = at(e); grid.style.cursor = hover && m[hover[0]][hover[1]] ? "pointer" : "default"; draw(); tell(hover || sel); });
     grid.addEventListener("mouseleave", function () { hover = null; draw(); tell(sel); });
     grid.addEventListener("click", function (e) { choose(at(e)); });
@@ -193,6 +204,13 @@
 
   // -------------------------------------------------------------- his dates
   var line = document.getElementById("dates");
+  // the line's height is the window's, not the data's: it has it from the start
+  function lineHigh(W) { return Math.min(620, room(line, W < 700 ? 340 : 380)); }
+  if (line) (function () {
+    var W = line.parentNode.clientWidth;
+    line.style.width = W + "px"; line.style.height = lineHigh(W) + "px";
+    if (line.getAttribute("data-lead")) hold(line.getAttribute("data-lead"));
+  })();
   if (line) db.rpc("dates_overview").then(function (d) {
     M = { books: d.books }; db.say("db"); dates(d.dates, d.chapters);
   }, function () {
@@ -251,7 +269,7 @@
     function y(yr) { return TOP + (hi - yr) * (H - TOP - STRIP - 8) / (hi - lo); }
     function draw() {
       W = line.parentNode.clientWidth; PADL = W < 700 ? 46 : 64; PADR = W < 700 ? 6 : 18;
-      H = Math.min(620, room(line, W < 700 ? 340 : 380));
+      H = lineHigh(W);
       var c = fit(line, W, H), base = H - STRIP;
       c.font = "11px " + SERIF; c.textBaseline = "middle";
       [-4000, -3000, -2000, -1000, 1].forEach(function (t) {

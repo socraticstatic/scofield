@@ -7,6 +7,19 @@
   var canvas = document.getElementById("loom");
   var db = window.__db;
   if (!canvas || !db) return;
+  // The figure's height is known before its lines are: so many notes, so much window. It takes
+  // that room at once, and the line under it the height of what it says at rest, so that nothing
+  // below is moved when the data come.
+  var REST = "Move down the lines to name each note; click one to follow it.", TOP = 34, FOOT = 24;
+  function rowsOf(n) {
+    var room = window.innerHeight - (canvas.getBoundingClientRect().top + window.scrollY) - 78;
+    return Math.max(3, Math.min(7, (room - TOP - FOOT) / n));
+  }
+  (function () {
+    var n = +canvas.getAttribute("data-n"), line = document.getElementById("readout");
+    if (n) { canvas.style.width = canvas.parentNode.clientWidth + "px"; canvas.style.height = Math.round(TOP + n * rowsOf(n) + FOOT) + "px"; }
+    if (line && !line.textContent) { line.textContent = REST; line.style.minHeight = line.offsetHeight + "px"; line.textContent = ""; }
+  })();
   db.rpc("threads_overview").then(function (D) { db.say("db"); start(D); }, function () {
     return db.script("data/threads.js").then(function () { db.say("disk"); start(window.__threads); });
   });
@@ -21,7 +34,7 @@
     var RULE = css.getPropertyValue("--rule").trim(), MUTED = css.getPropertyValue("--muted").trim();
     var PAPER = css.getPropertyValue("--paper").trim(), SERIF = css.getPropertyValue("--serif");
     var T = D.threads, B = D.books, V = D.verses, n = T.length;
-    var W, H, rowH, x0, x1, top, GUT, FOOT = 24, hover = -1, sel = -1, notes = [];
+    var W, H, rowH, x0, x1, top, GUT, hover = -1, sel = -1, notes = [];
     var NT = B[39][2];                       // Matthew's first verse
 
     function name(t) { return t[1]; }
@@ -54,9 +67,8 @@
       var dpr = window.devicePixelRatio || 1;
       W = canvas.parentNode.clientWidth;
       GUT = W >= 1100 ? 250 : W >= 860 ? 210 : 0;          // room at the right for the names
-      x0 = 8; x1 = W - GUT - 6; top = 34;
-      var room = window.innerHeight - (canvas.getBoundingClientRect().top + window.scrollY) - 78;
-      rowH = Math.max(3, Math.min(7, (room - top - FOOT) / n));
+      x0 = 8; x1 = W - GUT - 6; top = TOP;
+      rowH = rowsOf(n);
       H = Math.round(top + n * rowH + FOOT);
       canvas.width = W * dpr; canvas.height = H * dpr;
       canvas.style.width = W + "px"; canvas.style.height = H + "px";
@@ -164,7 +176,7 @@
 
     function tell(i) {
       if (i < 0) {
-        readout.textContent = "Move down the lines to name each note; click one to follow it.";
+        readout.textContent = REST;
         return;
       }
       var t = T[i], s = t[4][0], b = 0, a = 0;
