@@ -293,8 +293,9 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .jump a { text-decoration: none; margin-right: 0.35em; }
 .jump a:hover { color: var(--rubric); }
 
+/* two lists of books side by side need 991 px: under that, one */
+@media (max-width: 1000px) { .books { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
-  .books { grid-template-columns: 1fr; }
   .essays, .heads { columns: 1; }
   .home-page h1, .index-page h1 { font-size: 2.1rem; }
 }
@@ -364,13 +365,17 @@ body.read .trail:hover { opacity: 1; }
 @media (min-width: 701px) and (max-width: 1179px) {
   .bar .ctl { grid-row: 3; }
   .bar .trail { grid-row: 3; justify-self: end; justify-content: flex-end; margin: 0; min-width: 0; max-width: calc(100% - 17rem); }
+  /* a long name is cut before it pushes the trail's button to a row of its own; the trail gives it whole */
+  .bar .trail .back { max-width: calc(100vw - 27rem); }
+  /* with the trail opened under it, the four doors keep to the top of their row */
+  body.trailed .bar .ctl { align-self: start; min-height: 28px; align-items: center; }
 }
 @media (max-width: 1179px) {
   body.read .bar .trail { opacity: 1; }
 }
 /* What is his, said once over the text. */
 .whose { max-width: var(--tw); margin: 0 0 1.25rem; font-size: 0.7rem; line-height: 1.5; color: var(--muted); }
-.whose .wr, body.read .whose .ws { display: none; }
+.whose .wr, body.read .whose .ws, body.read .whose.so { display: none; }
 body.read .whose .wr { display: inline; }
 .flow > .whose + .sub { margin-top: 0; }
 #results h2 { scroll-margin-top: 4.6rem; }

@@ -221,7 +221,7 @@
   // The range belongs to the verse it was asked from: a move to another verse of the chapter marks nothing.
   var rangeAt = location.hash;
   function markRange() {
-    var from = /^#v(\d+)-(\d+)$/.exec(location.hash), to = +(new URLSearchParams(location.search).get("to") || 0), k, v;
+    var from = /^#v(\d+)-(\d+)$/.exec(location.hash), asked = new URLSearchParams(location.search).get("to"), to = asked === "end" ? 999 : +(asked || 0), k, v;
     Array.prototype.forEach.call(page.querySelectorAll(".v.sel"), function (x) { x.classList.remove("sel"); });
     if (!from || location.hash !== rangeAt || !(to > +from[2])) return;
     for (k = +from[2]; k <= to; k++) { v = document.getElementById("v" + from[1] + "-" + k); if (v) v.classList.add("sel"); }

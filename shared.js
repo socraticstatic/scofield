@@ -27,18 +27,22 @@
   // "rom 3 24", "1 cor 13:4", "John 3.16", "psalm 23", "Rom 3:21-26", "Philemon 6".
   // What a preacher adds is let pass: "3:21ff", "3:25b", "3:23,24", a stop left on the end.
   function parseRef(q) {
-    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)\.?\s*(\d+)?(?:\s*[:.,\s]\s*(\d+))?(?:\s*ff?\b\.?|[a-c]\b)?(?:\s*[-\u2010-\u2015\u2212]\s*(?:(\d+)\s*[:.]\s*)?(\d+)[a-c]?)?(?:\s*,\s*\d+)*[\s;.,]*$/i.exec(q);
+    // a letter counts only where it follows a number: "mark a" is a search, "3:25a" a verse
+    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)[.,]?\s*(?:(\d+)(?:\s*[:.,\s]\s*(\d+))?(\s*ff?\b\.?|[a-c]\b)?(?:\s*[-\u2010-\u2015\u2212]\s*(?:(\d+)\s*[:.]\s*)?(\d+)[a-c]?)?(?:\s*,\s*\d+)*)?[\s;.,]*$/i.exec(q);
     if (!m) return null;
     var b = findBook(m[1]);
     if (!b) return null;
-    var c = m[2] ? +m[2] : 0, v = m[3] ? +m[3] : 0, to = m[5] && !m[4] ? +m[5] : 0;
+    var c = m[2] ? +m[2] : 0, v = m[3] ? +m[3] : 0, to = m[6] && !m[5] ? +m[6] : 0;
+    var suf = (m[4] || "").replace(/[\s.]/g, "").toLowerCase(), rest = false;
     // a book of one chapter is cited by the verse alone: Philemon 6, Jude 3-4
     if (b[2] === 1 && c > 1 && !v) { v = c; c = 1; }
     else if (!v) to = 0;              // "Ps 1-2" names chapters: the first is opened
     if (c > b[2]) return null;
     if (to <= v) to = 0;
-    return { id: b[0], name: b[1], c: c, v: v, to: to,
-      href: c ? b[0] + "-" + c + ".html" + (to ? "?to=" + to : "") + (v ? "#v" + c + "-" + v : "") : b[0] + ".html" };
+    // "3:21f" is the verse and the next; "3:21ff" the verse and the rest of the chapter
+    if (v && !to) { if (suf === "ff") rest = true; else if (suf === "f") to = v + 1; }
+    return { id: b[0], name: b[1], c: c, v: v, to: to, rest: rest,
+      href: c ? b[0] + "-" + c + ".html" + (rest ? "?to=end" : to ? "?to=" + to : "") + (v ? "#v" + c + "-" + v : "") : b[0] + ".html" };
   }
   window.__parseRef = parseRef;
   // An address written before each chapter had its own page (ROM.html#v3-21),
@@ -93,7 +97,7 @@
       var q = box.value.trim();
       var r = q && parseRef(q);
       hint.textContent = !q ? "" : r
-        ? "Go to " + r.name + (r.c ? " " + r.c + (r.v ? ":" + r.v + (r.to ? "-" + r.to : "") : "") : "")
+        ? "Go to " + r.name + (r.c ? " " + r.c + (r.v ? ":" + r.v + (r.rest ? " and following" : r.to ? "-" + r.to : "") : "") : "")
         : "Search for \u201c" + q + "\u201d";
       hint.hidden = !q;
     };
