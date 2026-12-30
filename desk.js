@@ -316,7 +316,7 @@
     if (!r || !r.c || !r.v) { addTold.textContent = "Give a book, chapter and verse, as John 3:16 or John 3:16-18."; return; }
     addTold.textContent = "Reading " + r.name + "\u2026";
     bookData(r.id).then(function (d) {
-      var texts = [], end = Math.max(to, r.v), k, t;
+      var texts = [], end = Math.max(to, r.to || 0, r.v), k, t;
       for (k = r.v; k <= end; k++) {
         t = d.v[r.c + ":" + k];
         if (!t) break;

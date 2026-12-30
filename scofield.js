@@ -179,7 +179,7 @@
   });
   sheet.addEventListener("close", hide);
 
-  function openNote(note) {
+  function openNote(note, arriving) {
     var verse = document.getElementById(note.dataset.v);
     var name = document.querySelector(".bt").textContent;
     var head = note.querySelector(".hw");
@@ -199,7 +199,6 @@
     body.className = "body";
     body.innerHTML = note.querySelector(".nb").innerHTML;
     body.tabIndex = -1;
-    body.autofocus = true;
     // what the note leads to goes with it: its thread, and the notes it points to
     var tail = document.createElement("div");
     tail.className = "tail";
@@ -208,7 +207,14 @@
     });
     [close, where, h, v, body].concat(tail.firstChild ? [tail] : []).forEach(function (el) { sheet.appendChild(el); });
     sheet.showModal();
+    // The note's text takes the focus, for a keyboard and a reader of the screen, without the sheet
+    // being moved to it: the iPhone's engine brought a long note's middle to the top, and its
+    // headword and verse were above the screen.
+    // (As a page finishes loading that engine shows whatever has the focus once more, so a note
+    // opened on arrival gives the focus to its Close, which is at the top.)
+    (arriving ? close : body).focus({ preventScroll: true });
     sheet.scrollTop = 0;
+    requestAnimationFrame(function () { sheet.scrollTop = 0; });
   }
   page.addEventListener("keydown", function (e) {
     var n = e.target;
@@ -227,11 +233,30 @@
     for (k = +from[2]; k <= to; k++) { v = document.getElementById("v" + from[1] + "-" + k); if (v) v.classList.add("sel"); }
   }
   markRange();
+  // Reading without the notes, his notes and headings are put away. An address that names one is
+  // still answered: the note opens over its verse, and a heading leads to the verse under it.
+  function arrive(t, first) {
+    var away = document.body.classList.contains("read");
+    if (away && t.classList.contains("note")) {
+      var v = document.getElementById(t.dataset.v);
+      if (v) v.scrollIntoView({ block: "center", behavior: "instant" });
+      openNote(t, first);
+    } else if (away && t.classList.contains("sub")) {
+      var p = t.nextElementSibling, bar = document.querySelector(".bar");
+      while (p && !p.querySelector(".v")) p = p.nextElementSibling;
+      if (!p) return;
+      p.scrollIntoView({ block: "start", behavior: "instant" });
+      window.scrollBy({ top: -(Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0) + 18), behavior: "instant" });
+    } else if (first || t.classList.contains("note")) {
+      // arrive, do not travel; a chapter opens at its head, a verse or note mid-screen
+      t.scrollIntoView({ block: t.classList.contains("chead") || t.classList.contains("sub") ? "start" : "center", behavior: "instant" });
+    }
+  }
   window.addEventListener("hashchange", function () {
     markRange();
     layout();
     var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (t && t.classList.contains("note")) t.scrollIntoView({ block: "center", behavior: "instant" });
+    if (t) arrive(t, false);
   });
   page.addEventListener("click", function (e) {
     var more = e.target.closest(".more");
@@ -441,9 +466,8 @@
   window.addEventListener("load", function () {
     layout();
     if (location.hash) {
-      var t = document.getElementById(location.hash.slice(1));
-      // arrive, do not travel; a chapter opens at its head, a verse or note mid-screen
-      if (t) t.scrollIntoView({ block: t.classList.contains("chead") || t.classList.contains("sub") ? "start" : "center", behavior: "instant" });
+      var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (t) arrive(t, true);
     }
   });
 })();

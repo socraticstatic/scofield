@@ -12,32 +12,50 @@
     ro: "ROM", rev: "REV", apocalypse: "REV", gal: "GAL", eph: "EPH", col: "COL",
     heb: "HEB", "1jn": "1JN", "2jn": "2JN", "3jn": "3JN", "1sa": "1SA", "2sa": "2SA",
     "1ki": "1KI", "2ki": "2KI", "1ch": "1CH", "2ch": "2CH", "1th": "1TH", "2th": "2TH",
-    "1ti": "1TI", "2ti": "2TI", "1pe": "1PE", "2pe": "2PE", "1co": "1CO", "2co": "2CO"
+    "1ti": "1TI", "2ti": "2TI", "1pe": "1PE", "2pe": "2PE", "1co": "1CO", "2co": "2CO",
+    revelations: "REV", rv: "REV", songofsongs: "SNG", "1kgs": "1KI", "2kgs": "2KI", phlm: "PHM",
+    gn: "GEN", rm: "ROM", pss: "PSA", mr: "MRK", "1pt": "1PE", "2pt": "2PE"
   };
   function findBook(raw) {
     var k = raw.toLowerCase().replace(/[\s.]+/g, "");
     if (ALIAS[k]) k = ALIAS[k].toLowerCase();
     var i;
     for (i = 0; i < BOOKS.length; i++) if (BOOKS[i][0].toLowerCase() === k) return BOOKS[i];
+    if (k.length < 2) return null;    // one letter is not a book: "a", "i"
     for (i = 0; i < BOOKS.length; i++) {
       if (BOOKS[i][1].toLowerCase().replace(/\s+/g, "").indexOf(k) === 0) return BOOKS[i];
     }
     return null;
   }
+  // The same passage as people write it: "II Tim 3:16", "First John 4", "John chapter 3 verse 16",
+  // "Romans 3:21 to 26", "Rom 3:21-26 KJV". Each word counts only where it stands between the
+  // book and a number, so "first love", "i am" and "chapter and verse" are still searches.
+  var NTH = { first: 1, second: 2, third: 3, "1st": 1, "2nd": 2, "3rd": 3, i: 1, ii: 2, iii: 3 };
+  function plainRef(q) {
+    return q.trim()
+      .replace(/^(first|second|third|1st|2nd|3rd|iii|ii|i)\.?\s+(?=[a-z])/i, function (m, w) { return NTH[w.toLowerCase()] + " "; })
+      .replace(/([a-z])\.?,?\s+(?:chapter|chap\.?|ch\.?)\s*(?=\d)/i, "$1 ")      // "1 Ch 3" is 1 Chronicles: a letter must come before
+      .replace(/(\d)\s*,?\s*(?:verses?|vss?\.?|vv?\.?)\s*(?=\d)/i, "$1:")
+      .replace(/(\d[a-c]?)\s+(?:to|through|thru)\s+(?=\d)/i, "$1-")
+      .replace(/(\d[a-c]?[.;,]?)\s+\(?(?:kjv|av|a\.v\.)\)?$/i, "$1");
+  }
   // "rom 3 24", "1 cor 13:4", "John 3.16", "psalm 23", "Rom 3:21-26", "Philemon 6".
-  // What a preacher adds is let pass: "3:21ff", "3:25b", "3:23,24", a stop left on the end.
+  // What a preacher adds is let pass: "3:21ff", "3:25b", "3:23,24", a stop left on the end,
+  // and more places after the first ("3:21-26; 4:1-5"): the first is opened.
   function parseRef(q) {
     // a letter counts only where it follows a number: "mark a" is a search, "3:25a" a verse
-    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)[.,]?\s*(?:(\d+)(?:\s*[:.,\s]\s*(\d+))?(\s*ff?\b\.?|[a-c]\b)?(?:\s*[-\u2010-\u2015\u2212]\s*(?:(\d+)\s*[:.]\s*)?(\d+)[a-c]?)?(?:\s*,\s*\d+)*)?[\s;.,]*$/i.exec(q);
+    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)[.,]?\s*(?:(\d+)(?:\s*[:.,\s]\s*(\d+))?(\s*ff?\b\.?|[a-c]\b)?(?:\s*[-\u2010-\u2015\u2212]\s*(?:(\d+)\s*[:.]\s*)?(\d+)[a-c]?)?(?:\s*[,;]\s*\d+(?:\s*[:.]\s*\d+)?[a-c]?(?:\s*[-\u2010-\u2015\u2212]\s*\d+(?:\s*[:.]\s*\d+)?[a-c]?)?)*)?[\s;.,]*$/i.exec(plainRef(q));
     if (!m) return null;
     var b = findBook(m[1]);
     if (!b) return null;
-    var c = m[2] ? +m[2] : 0, v = m[3] ? +m[3] : 0, to = m[6] && !m[5] ? +m[6] : 0;
+    // "3:21-3:26" names its chapter twice; "3:21-4:5" runs into the next, and its first place is opened
+    var c = m[2] ? +m[2] : 0, v = m[3] ? +m[3] : 0, to = m[6] && (!m[5] || +m[5] === c) ? +m[6] : 0;
     var suf = (m[4] || "").replace(/[\s.]/g, "").toLowerCase(), rest = false;
     // a book of one chapter is cited by the verse alone: Philemon 6, Jude 3-4
     if (b[2] === 1 && c > 1 && !v) { v = c; c = 1; }
     else if (!v) to = 0;              // "Ps 1-2" names chapters: the first is opened
-    if (c > b[2]) return null;
+    // a chapter past the book's end: the book is opened, and the box says how many it has
+    if (c > b[2]) return { id: b[0], name: b[1], c: 0, v: 0, to: 0, rest: false, over: b[2], href: b[0] + ".html" };
     if (to <= v) to = 0;
     // "3:21f" is the verse and the next; "3:21ff" the verse and the rest of the chapter
     if (v && !to) { if (suf === "ff") rest = true; else if (suf === "f") to = v + 1; }
@@ -97,7 +115,8 @@
       var q = box.value.trim();
       var r = q && parseRef(q);
       hint.textContent = !q ? "" : r
-        ? "Go to " + r.name + (r.c ? " " + r.c + (r.v ? ":" + r.v + (r.rest ? " and following" : r.to ? "-" + r.to : "") : "") : "")
+        ? (r.over ? r.name + " has " + r.over + (r.over === 1 ? " chapter" : " chapters")      // and Enter opens the book
+          : "Go to " + r.name + (r.c ? " " + r.c + (r.v ? ":" + r.v + (r.rest ? " and following" : r.to ? "-" + r.to : "") : "") : ""))
         : "Search for \u201c" + q + "\u201d";
       hint.hidden = !q;
     };
@@ -170,6 +189,19 @@
 
   var trail = read(), gone = false;
   var file = location.pathname.split("/").pop() || "index.html";
+  // The browser's own Back undoes a departure: the place left is the place the reader is on again,
+  // so it is no longer a way back.
+  function undone(t) {
+    var was = t.length ? t[t.length - 1].href.split("#")[0] : "";
+    return was === file || (was && was === file + location.search);
+  }
+  var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  if (nav && nav.type === "back_forward" && undone(trail)) { trail = trail.slice(0, -1); write(trail); }
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;         // kept whole by the browser and shown again as it was left
+    var t = read();
+    if (undone(t)) write(t.slice(0, -1));
+  });
   if (trail.length) {
     var wrap = document.createElement("nav");
     wrap.className = "trail";
@@ -196,7 +228,7 @@
       });
       var clear = document.createElement("button");
       clear.type = "button"; clear.className = "clear"; clear.textContent = "Clear";
-      clear.addEventListener("click", function () { write([]); gone = true; wrap.remove(); document.body.classList.remove("trailed"); });
+      clear.addEventListener("click", function () { write([]); gone = true; wrap.remove(); document.body.classList.remove("trailed", "trail-more"); });
       more.addEventListener("click", function () { list.hidden = !list.hidden; clear.hidden = list.hidden; });
       clear.hidden = true;
       wrap.appendChild(more); wrap.appendChild(list); wrap.appendChild(clear);
@@ -210,6 +242,7 @@
         var b = document.querySelector(".bar");
         (narrow.matches && b ? b : document.body).appendChild(wrap);
         document.body.classList.add("trailed");
+        if (trail.length > 1) document.body.classList.add("trail-more");
       };
       place();
       if (narrow.addEventListener) narrow.addEventListener("change", place);

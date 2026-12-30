@@ -10,20 +10,30 @@
   if (!out || !db) return;
 
   function esc(s) { return s.replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+  // What stands at either end of a word and is neither a letter nor a figure, in any alphabet:
+  // his Greek is searched for as it is printed.
+  var EDGE;
+  try { EDGE = new RegExp("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "gu"); }
+  catch (err) { EDGE = /^[\s.,;:!?()\[\]"']+|[\s.,;:!?()\[\]"']+$/g; }
+  // What a keyboard adds is not what is asked for. A phone curls its quotation marks and its
+  // apostrophes; a stop, a comma or a bracket comes along with a word taken from a sentence.
   function terms(q) {
     var t = [], m, re = /"([^"]+)"|(\S+)/g;
-    while ((m = re.exec(q))) t.push((m[1] || m[2]).toLowerCase());
+    q = q.replace(/[\u201c\u201d\u201e\u00ab\u00bb]/g, '"').replace(/[\u2018\u2019\u02bc]/g, "'");
+    while ((m = re.exec(q))) t.push((m[1] || m[2]).toLowerCase().replace(EDGE, "").replace(/\s+/g, " "));
     // at most eight terms of forty letters; the database holds to the same bounds
     return t.filter(function (x) { return x.length > 1; }).slice(0, 8).map(function (x) { return x.slice(0, 40); });
   }
+  // The scripture is set with curled apostrophes and his notes with straight ones: either is the other.
+  function rx(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['\u2019]"); }
   function matcher(ts) {
     var res = ts.map(function (t) {
-      return new RegExp("(^|[^a-z])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      return new RegExp("(^|[^a-z])" + rx(t), "i");
     });
     return function (text) { for (var i = 0; i < res.length; i++) if (!res[i].test(text)) return false; return true; };
   }
   function mark(text, ts) {
-    var re = new RegExp("(" + ts.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "ig");
+    var re = new RegExp("(" + ts.map(rx).join("|") + ")", "ig");
     var html = "", last = 0, m;
     while ((m = re.exec(text))) {
       if (!m[0]) { re.lastIndex++; continue; }
@@ -34,7 +44,7 @@
   }
   function clip(text, ts, n) {
     if (text.length <= n) return text;
-    var at = text.toLowerCase().indexOf(ts[0]);
+    var at = text.search(new RegExp(rx(ts[0]), "i"));
     var from = Math.max(0, at - 70);
     return (from ? "\u2026" : "") + text.slice(from, from + n) + "\u2026";
   }
@@ -49,12 +59,25 @@
       return { n_notes: notes.length, n_verses: verses.length, notes: notes.slice(0, 80), verses: verses.slice(0, 300) };
     });
   }
+  // The database looks for the letters as they are sent. A word with an apostrophe is asked for
+  // twice, curled for the scripture and straight for his notes, and the two answers are one.
+  function ask(ts) {
+    if (!ts.some(function (t) { return t.indexOf("'") >= 0; })) return db.rpc("find", { terms: ts });
+    var curled = ts.map(function (t) { return t.replace(/'/g, "\u2019"); });
+    return Promise.all([db.rpc("find", { terms: curled }), db.rpc("find", { terms: ts })]).then(function (r) {
+      return { n_verses: r[0].n_verses + r[1].n_verses, n_notes: r[0].n_notes + r[1].n_notes,
+        verses: r[0].verses.concat(r[1].verses).slice(0, 300), notes: r[0].notes.concat(r[1].notes).slice(0, 80) };
+    });
+  }
   function run(q) {
     var ts = terms(q), mine = ++asked;
     out.textContent = "";
-    if (!ts.length) return;
+    if (!ts.length) {
+      if (q.trim()) out.textContent = "A word of two letters or more can be searched for, or a passage opened: Rom 3:24.";
+      return;
+    }
     out.textContent = "Searching\u2026";
-    db.rpc("find", { terms: ts }).then(function (f) { db.say("db"); return f; },
+    ask(ts).then(function (f) { db.say("db"); return f; },
       function () { return onDisk(ts).then(function (f) { db.say("disk"); return f; }); })
       .then(function (f) { if (mine === asked) show(q, ts, f); });
   }
@@ -72,7 +95,8 @@
     head.appendChild(said(f.n_verses, "verse", "verses", "in-scripture"));
     head.appendChild(document.createTextNode(" and "));
     head.appendChild(said(f.n_notes, "note", "notes", "in-notes"));
-    head.appendChild(document.createTextNode(" have every word of \u201c" + q + "\u201d."));
+    // a phrase asked for in its own quotation marks is not given a second pair
+    head.appendChild(document.createTextNode(" have every word of \u201c" + q.trim().replace(/^["\u201c]([^"\u201c\u201d]*)["\u201d]$/, "$1") + "\u201d."));
     out.appendChild(head);
     function section(id, title, rows, cap, render, total) {
       if (!rows.length) return;
@@ -102,7 +126,7 @@
   var q = new URLSearchParams(location.search).get("q") || "";
   // an address that names a chapter or a verse is a passage asked for, not a search
   var named = q && window.__parseRef && window.__parseRef(q);
-  if (named && named.c) { location.replace(named.href); return; }
+  if (named && (named.c || named.over)) { location.replace(named.href); return; }
   box.value = q;
   document.body.dataset.trail = q ? "Search: " + q : "Search";
   run(q);
