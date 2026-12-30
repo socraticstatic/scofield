@@ -72,7 +72,7 @@
     head.appendChild(said(f.n_verses, "verse", "verses", "in-scripture"));
     head.appendChild(document.createTextNode(" and "));
     head.appendChild(said(f.n_notes, "note", "notes", "in-notes"));
-    head.appendChild(document.createTextNode((f.n_verses + f.n_notes === 1 ? " has" : " have") + " every word of \u201c" + q + "\u201d."));
+    head.appendChild(document.createTextNode(" have every word of \u201c" + q + "\u201d."));
     out.appendChild(head);
     function section(id, title, rows, cap, render, total) {
       if (!rows.length) return;
@@ -100,6 +100,9 @@
   }
 
   var q = new URLSearchParams(location.search).get("q") || "";
+  // an address that names a chapter or a verse is a passage asked for, not a search
+  var named = q && window.__parseRef && window.__parseRef(q);
+  if (named && named.c) { location.replace(named.href); return; }
   box.value = q;
   document.body.dataset.trail = q ? "Search: " + q : "Search";
   run(q);

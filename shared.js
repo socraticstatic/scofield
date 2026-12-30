@@ -24,9 +24,10 @@
     }
     return null;
   }
-  // "rom 3 24", "1 cor 13:4", "John 3.16", "psalm 23", "Rom 3:21-26", "Philemon 6"
+  // "rom 3 24", "1 cor 13:4", "John 3.16", "psalm 23", "Rom 3:21-26", "Philemon 6".
+  // What a preacher adds is let pass: "3:21ff", "3:25b", "3:23,24", a stop left on the end.
   function parseRef(q) {
-    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)\.?\s*(\d+)?(?:\s*[:.,\s]\s*(\d+))?(?:\s*[-\u2010-\u2015]\s*(?:(\d+)\s*[:.]\s*)?(\d+))?\s*$/i.exec(q);
+    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)\.?\s*(\d+)?(?:\s*[:.,\s]\s*(\d+))?(?:\s*ff?\b\.?|[a-c]\b)?(?:\s*[-\u2010-\u2015\u2212]\s*(?:(\d+)\s*[:.]\s*)?(\d+)[a-c]?)?(?:\s*,\s*\d+)*[\s;.,]*$/i.exec(q);
     if (!m) return null;
     var b = findBook(m[1]);
     if (!b) return null;
@@ -163,7 +164,7 @@
     leave(a);
   }, true);
 
-  var trail = read();
+  var trail = read(), gone = false;
   var file = location.pathname.split("/").pop() || "index.html";
   if (trail.length) {
     var wrap = document.createElement("nav");
@@ -174,6 +175,7 @@
     back.className = "back";
     back.href = last.href;
     back.textContent = "\u2190 " + last.label;
+    back.title = last.label;
     back.addEventListener("click", function () { write(trail.slice(0, -1)); });
     wrap.appendChild(back);
     if (trail.length > 1) {
@@ -190,7 +192,7 @@
       });
       var clear = document.createElement("button");
       clear.type = "button"; clear.className = "clear"; clear.textContent = "Clear";
-      clear.addEventListener("click", function () { write([]); wrap.remove(); document.body.classList.remove("trailed"); });
+      clear.addEventListener("click", function () { write([]); gone = true; wrap.remove(); document.body.classList.remove("trailed"); });
       more.addEventListener("click", function () { list.hidden = !list.hidden; clear.hidden = list.hidden; });
       clear.hidden = true;
       wrap.appendChild(more); wrap.appendChild(list); wrap.appendChild(clear);
@@ -200,6 +202,7 @@
     if (last.href !== file + location.search + location.hash) {
       var narrow = window.matchMedia("(max-width: 1179px)");
       var place = function () {
+        if (gone) return;
         var b = document.querySelector(".bar");
         (narrow.matches && b ? b : document.body).appendChild(wrap);
         document.body.classList.add("trailed");

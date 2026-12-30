@@ -351,7 +351,8 @@
       else if (it.kind === "note") out.push(n + "**C. I. Scofield, note at " + it.ref + (it.head ? ", \u201c" + it.head + "\u201d" : "") +
         "** (Scofield Reference Bible, 1917)", "", "   > " + it.text, "");
       else out.push(n + "**" + it.ref + "** (" + (KIND[it.kind] || it.kind) + ", Scofield Reference Bible, 1917)" + (it.text ? "  \n   " + it.text : ""), "");
-      if (it.leaf) out.push("   In the 1917 edition: " + (it.leaf > 10 ? "page " + (it.leaf - 10) + " " : "") +
+      // a note is given the page its verse stands on: the note is at that page's foot, now and then overleaf
+      if (it.leaf) out.push("   In the 1917 edition" + (it.kind === "note" ? " the verse is on " : ": ") + (it.leaf > 10 ? "page " + (it.leaf - 10) + " " : "") +
         "(scan: Internet Archive, " + SCAN + ", leaf " + it.leaf + ").", "");
       if ((it.mine || "").trim()) out.push("   My note: " + it.mine.trim(), "");
     });
