@@ -344,7 +344,8 @@
   pageSheet.className = "sheet leaf";
   document.body.appendChild(pageSheet);
   pageSheet.addEventListener("click", function (e) { if (e.target === pageSheet) pageSheet.close(); });
-  function showLeaf(i) {
+  // turned: 0 for Page before, 1 for Page after, when the reader has just turned the page
+  function showLeaf(i, turned) {
     var l = leaves[i];
     pageSheet.textContent = "";
     var close = document.createElement("button");
@@ -358,11 +359,13 @@
     [["\u2190 Page before", i - 1], ["Page after \u2192", i + 1]].forEach(function (t) {
       var b = document.createElement("button");
       b.type = "button"; b.textContent = t[0]; b.disabled = t[1] < 0 || t[1] >= leaves.length;
-      b.addEventListener("click", function () { showLeaf(t[1]); });
+      b.addEventListener("click", function () { showLeaf(t[1], t[1] > i ? 1 : 0); });
       nav.appendChild(b);
     });
     var img = document.createElement("img");
     img.alt = "Scan of the page of the 1917 Scofield Reference Bible that begins at " + l[1] + ":" + l[2];
+    // the room a page takes is held while its scan comes; the scan's own shape is drawn when it has
+    img.width = 1240; img.height = 1930;
     img.src = "pages/" + ("000" + l[0]).slice(-4) + ".jpg";
     var credit = document.createElement("p");
     credit.className = "credit";
@@ -379,6 +382,11 @@
     [close, where, nav, keepLine, img, credit].forEach(function (el) { pageSheet.appendChild(el); });
     if (!pageSheet.open) pageSheet.showModal();
     pageSheet.scrollTop = 0;
+    // the keyboard stays on the button that turned the page, or on its fellow at a book's first or last page
+    if (turned != null) {
+      var turns = nav.querySelectorAll("button"), to = turns[turned].disabled ? turns[1 - turned] : turns[turned];
+      (to.disabled ? close : to).focus();
+    }
   }
   function openLeaf() {
     if (!leaves.length) return;

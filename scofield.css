@@ -219,6 +219,7 @@ dialog.sheet {
 }
 dialog.sheet::backdrop { background: rgba(28, 25, 21, 0.5); }
 dialog.sheet .where {
+  display: block; white-space: normal;
   font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--muted); font-variant-numeric: lining-nums; margin: 0 0 0.3rem;
 }
@@ -566,10 +567,10 @@ body.read .sub { display: none; }
   .go { flex-basis: 9rem; }
 }
 dialog.sheet.leaf { width: min(52rem, 94vw); padding: 2rem 2.2rem 1.6rem; }
-dialog.sheet.leaf img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #e9e2d2; min-height: 30rem; }
-dialog.sheet.leaf .turn { display: flex; justify-content: flex-start; gap: 2.4rem; margin: 0 0 0.9rem; }
+dialog.sheet.leaf img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #e9e2d2; }
+dialog.sheet.leaf .turn { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.3rem 2.4rem; margin: 0 0 0.9rem; }
 dialog.sheet.leaf .turn button {
-  font: inherit; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase;
+  font: inherit; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap;
   background: none; border: 0; color: var(--rubric); cursor: pointer; padding: 0;
 }
 dialog.sheet.leaf .turn button:disabled { color: var(--rule); cursor: default; }
@@ -797,7 +798,7 @@ body.read .nk { display: none; }
 .noscript { max-width: 34rem; margin: 2rem 0; padding: 0.9rem 1.1rem; border-left: 2px solid var(--rubric); color: var(--note); }
 .card .mine:focus, .write textarea:focus, .write input:focus, .write select:focus, .desk .add input:focus { box-shadow: 0 2px 0 var(--rubric); }
 @media (hover: none) {
-  .card .tools button, .card .tools a, .write .out button, .desk .add button, .desk .undo button { min-height: 28px; }
+  .card .tools button, .card .tools a, .write .out button, .desk .add button, .desk .undo button, dialog.sheet.leaf .turn button { min-height: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -984,9 +985,9 @@ body.read .rail .toc { display: none; }
   .toc a { grid-template-columns: 2.2rem 1fr; }
   .plate figcaption { display: block; font-size: 0.52rem; letter-spacing: 0.1em; }
   .plate figcaption b { display: block; }
-  .rail.notoc { display: block; }
-  .rail.notoc .plate { display: flex; gap: 0.9rem; align-items: flex-end; }
-  .rail.notoc .plate button { width: 5.5rem; }
+  .rail.notoc, body.read .rail { display: block; }
+  .rail.notoc .plate, body.read .rail .plate { display: flex; gap: 0.9rem; align-items: flex-end; }
+  .rail.notoc .plate button, body.read .rail .plate button { width: 5.5rem; }
   .flow { --tw: 100%; font-size: 1rem; }
 }
 
