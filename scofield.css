@@ -1070,5 +1070,5 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
   .v, .note { scroll-margin-top: 9.4rem; }
   .flow > .sub { scroll-margin-top: 9rem; }
   .ch, .chead { scroll-margin-top: 8.4rem; }
-  #text, .heads h3, .summary, .loom-one, .map-links h2, .map-links.one { scroll-margin-top: 6.6rem; }
+  #text, .heads h3, .summary, .loom-one, .map-links h2, .map-links.one, #results h2 { scroll-margin-top: 6.6rem; }
 }

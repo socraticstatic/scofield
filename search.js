@@ -21,32 +21,43 @@
     var t = [], m, re = /"([^"]+)"|(\S+)/g;
     q = q.replace(/[\u201c\u201d\u201e\u00ab\u00bb]/g, '"').replace(/[\u2018\u2019\u02bc]/g, "'");
     while ((m = re.exec(q))) t.push((m[1] || m[2]).toLowerCase().replace(EDGE, "").replace(/\s+/g, " "));
-    // at most eight terms of forty letters; the database holds to the same bounds
-    return t.filter(function (x) { return x.length > 1; }).slice(0, 8).map(function (x) { return x.slice(0, 40); });
+    // every term of forty letters at most; the database is sent the first eight (see narrow)
+    return t.filter(function (x) { return x.length > 1; }).slice(0, 40).map(function (x) { return x.slice(0, 40); });
   }
+  // What is asked for begins a word. Before it stands neither a letter nor a figure: "hind" is not
+  // found in "behind", nor "5:1" in "15:1". The database holds to the same rule.
+  var BEFORE = "(^|[^a-z0-9])";
   // The scripture is set with curled apostrophes and his notes with straight ones: either is the other.
   function rx(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['\u2019]"); }
   function matcher(ts) {
     var res = ts.map(function (t) {
-      return new RegExp("(^|[^a-z])" + rx(t), "i");
+      return new RegExp(BEFORE + rx(t), "i");
     });
     return function (text) { for (var i = 0; i < res.length; i++) if (!res[i].test(text)) return false; return true; };
   }
+  // the longest first, so that "god's" is lit whole where "god" was asked for too
+  function any(ts) { return ts.slice().sort(function (a, b) { return b.length - a.length; }).map(rx).join("|"); }
+  // What is lit is what was found: the letters where they begin a word, by the rule of the search.
   function mark(text, ts) {
-    var re = new RegExp("(" + ts.map(rx).join("|") + ")", "ig");
-    var html = "", last = 0, m;
+    var re = new RegExp(BEFORE + "(" + any(ts) + ")", "ig");
+    var html = "", last = 0, m, at;
     while ((m = re.exec(text))) {
-      if (!m[0]) { re.lastIndex++; continue; }
-      html += esc(text.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
-      last = m.index + m[0].length;
+      if (!m[2]) { re.lastIndex++; continue; }
+      at = m.index + m[1].length;
+      html += esc(text.slice(last, at)) + "<mark>" + esc(m[2]) + "</mark>";
+      last = at + m[2].length;
     }
     return html + esc(text.slice(last));
   }
+  // A long note is shown round the first thing found in it, begun and ended at a word.
   function clip(text, ts, n) {
     if (text.length <= n) return text;
-    var at = text.search(new RegExp(rx(ts[0]), "i"));
-    var from = Math.max(0, at - 70);
-    return (from ? "\u2026" : "") + text.slice(from, from + n) + "\u2026";
+    var m = new RegExp(BEFORE + "(?:" + any(ts) + ")", "i").exec(text);
+    var at = m ? m.index + m[1].length : 0, from = Math.max(0, at - 70), to, sp;
+    if (from) { from = text.indexOf(" ", from) + 1; if (!from || from > at) from = at; }
+    to = from + n;
+    if (to < text.length) { sp = text.lastIndexOf(" ", to); if (sp > at) to = sp; }
+    return (from ? "\u2026" : "") + text.slice(from, to) + (to < text.length ? "\u2026" : "");
   }
 
   var asked = 0;
@@ -69,8 +80,25 @@
         verses: r[0].verses.concat(r[1].verses).slice(0, 300), notes: r[0].notes.concat(r[1].notes).slice(0, 80) };
     });
   }
+  // The database takes eight words, and a verse pasted whole has more. When the whole answer is
+  // in hand the words past the eighth are tried here, so that what is counted has every word.
+  function narrow(f, rest) {
+    if (!rest.length || f.n_verses > f.verses.length || f.n_notes > f.notes.length) return f;
+    var ok = matcher(rest);
+    var v = f.verses.filter(function (r) { return ok(r[3]); }), n = f.notes.filter(function (r) { return ok(r[4] + " " + r[5]); });
+    return { n_verses: v.length, n_notes: n.length, verses: v, notes: n };
+  }
+  // Back from a result. The list is drawn after the page has loaded, too late for the browser to
+  // put the reader where they were: the place is kept on leaving and returned to once the list stands.
+  var KEY = "scofield.search.at", current = "";
+  var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  var back = null;
+  try { if (nav && nav.type === "back_forward") back = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (err) { back = null; }
+  window.addEventListener("pagehide", function () {
+    try { sessionStorage.setItem(KEY, JSON.stringify({ q: current, y: Math.round(window.scrollY) })); } catch (err) { /* no storage: the top of the list */ }
+  });
   function run(q) {
-    var ts = terms(q), mine = ++asked;
+    var all = terms(q), ts = all.slice(0, 8), rest = all.slice(8), mine = ++asked;
     out.textContent = "";
     if (!ts.length) {
       if (q.trim()) out.textContent = "A word of two letters or more can be searched for, or a passage opened: Rom 3:24.";
@@ -79,7 +107,12 @@
     out.textContent = "Searching\u2026";
     ask(ts).then(function (f) { db.say("db"); return f; },
       function () { return onDisk(ts).then(function (f) { db.say("disk"); return f; }); })
-      .then(function (f) { if (mine === asked) show(q, ts, f); });
+      .then(function (f) {
+        if (mine !== asked) return;
+        show(q, all, narrow(f, rest));
+        if (back && back.q === q && back.y) window.scrollTo({ top: back.y, behavior: "instant" });
+        back = null;
+      });
   }
   function show(q, ts, f) {
     out.textContent = "";
@@ -111,7 +144,7 @@
     var inNotes = function () { section("in-notes", "In Scofield\u2019s notes", notes, 80, function (r) {
       var b = BOOKS[r[0]];
       return '<a href="' + (r[1] ? b[0] + "-" + r[1] + ".html#" + r[3] : b[0] + ".html") + '"><span class="at">' + esc(b[1]) + (r[1] ? " " + r[1] + ":" + r[2] : "") +
-        "</span>" + (r[4] ? '<span class="hw">' + esc(r[4]) + "</span>" : "") + "</a><span class=\"t\">" +
+        "</span>" + (r[4] ? '<span class="hw">' + mark(r[4], ts) + "</span>" : "") + "</a><span class=\"t\">" +
         mark(clip(r[5], ts, 260), ts) + "</span>";
     }, f.n_notes); };
     var inScripture = function () { section("in-scripture", "In the scripture", verses, 300, function (r) {
@@ -127,15 +160,25 @@
   // an address that names a chapter or a verse is a passage asked for, not a search
   var named = q && window.__parseRef && window.__parseRef(q);
   if (named && (named.c || named.over)) { location.replace(named.href); return; }
-  box.value = q;
-  document.body.dataset.trail = q ? "Search: " + q : "Search";
-  run(q);
+  function seek(q) {
+    current = q;
+    box.value = q;
+    document.body.dataset.trail = q ? "Search: " + q : "Search";
+    run(q);
+  }
+  seek(q);
   box.form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var ref = window.__parseRef && window.__parseRef(box.value);
-    if (ref) { location.href = ref.href; return; }
-    history.replaceState(null, "", "search.html?q=" + encodeURIComponent(box.value.trim()));
-    document.body.dataset.trail = "Search: " + box.value.trim();
-    run(box.value.trim());
+    var now = box.value.trim(), ref = window.__parseRef && window.__parseRef(now);
+    // as when the page is opened: a chapter or a verse named is a passage. A word is searched for,
+    // though a book's name begins with it: "son" is not the Song of Solomon here.
+    if (ref && (ref.c || ref.over)) { location.href = ref.href; return; }
+    // each search stands behind the next, and Back returns to it
+    if (now !== current) history.pushState(null, "", "search.html" + (now ? "?q=" + encodeURIComponent(now) : ""));
+    seek(now);
+  });
+  window.addEventListener("popstate", function () {
+    var was = new URLSearchParams(location.search).get("q") || "";
+    if (was !== current) seek(was);     // not a heading followed within the page
   });
 })();
