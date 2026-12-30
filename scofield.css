@@ -1079,3 +1079,26 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
   .ch, .chead { scroll-margin-top: 8.4rem; }
   #text, .heads h3, .summary, .loom-one, .map-links h2, .map-links.one, #results h2 { scroll-margin-top: 6.6rem; }
 }
+
+/* ------------------------------------------------------------ under a finger */
+/* A finger is not a pointer. Under a touch, a control that stands by itself answers 12 px either
+   side of its centre. Its box grows into the room round it, by padding that a margin takes back or
+   by a clear layer over it, so nothing on the page moves; only the notes index's letters, 13 px
+   wide and 23 apart, are set wider. A link in a sentence keeps its line. */
+@media (hover: none) {
+  .where a { position: relative; z-index: 1; padding: 0.5rem 0.4rem; margin: -0.5rem -0.4rem; }
+  .where .nx { margin-left: auto; }
+  form.big button { padding: 0.5rem 0.4rem; margin: -0.5rem -0.4rem; }
+  .essays li a, .heads li a, .eyebrow a { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .jump a { display: inline-block; min-width: 24px; line-height: 28px; text-align: center; margin-right: 0.1em; }
+  .seg button, .tog, .card .tools button, .note .more, .toc a, #results li > a { position: relative; }
+  .seg button::before, .tog::before, .card .tools button::before, .note .more::before, .toc a::before, #results li > a::before, .stops .at::before {
+    content: ""; position: absolute; top: -4px; bottom: -4px; left: 0; right: 0;
+  }
+  .card .tools button::before { left: -8px; right: -8px; }
+  .note .more::before { bottom: -8px; }
+}
+@media (hover: none) and (max-width: 900px) { .stops .at { position: relative; left: 0; top: 0; } }
+@media (hover: none) and (min-width: 701px) {
+  .bar .home, .bar .ctl > a { padding-top: 0.35rem; padding-bottom: 0.35rem; margin-top: -0.35rem; margin-bottom: -0.35rem; }
+}
