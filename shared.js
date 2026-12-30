@@ -273,9 +273,13 @@
   function draw() {
     if (wrap) { wrap.remove(); wrap = null; }
     document.body.classList.remove("trailed", "trail-more");
+    // in a book on a phone the way back is in the Menu: its button says so while one waits there
+    var menuBtn = document.querySelector(".bar.has-book .menu-btn");
+    if (menuBtn) menuBtn.removeAttribute("aria-label");
     if (!trail.length) return;
     var last = trail[trail.length - 1];
     if (last.href === file + location.search + location.hash) return;
+    if (menuBtn) menuBtn.setAttribute("aria-label", "Menu, and the way back");
     wrap = document.createElement("nav");
     wrap.className = "trail";
     wrap.setAttribute("aria-label", "Where you have been");

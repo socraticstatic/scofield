@@ -67,6 +67,8 @@
       tipText.textContent = text; tip.hidden = false;
       clearTimeout(tipTimer); tipTimer = setTimeout(function () { tip.hidden = true; }, 4200);
     };
+    // the same line for a word from the page itself, which has nothing to do with the desk
+    window.__desk.tell = function (text) { tipLink.hidden = true; say(text); };
     tip.addEventListener("mouseenter", function () { clearTimeout(tipTimer); });
     tip.addEventListener("mouseleave", function () { tipTimer = setTimeout(function () { tip.hidden = true; }, 1500); });
     var verseItem = function (v) {

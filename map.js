@@ -287,8 +287,14 @@
     hover = sel || { from: 1, to: 1 }; draw(); tell(hover);
   });
   canvas.addEventListener("blur", function () { if (hover) { hover = null; draw(); tell(sel); } });
-  M.threads.forEach(function (t, i) {
-    var o = document.createElement("option");
+  // One order whether the list came from the database or from disk: the threads before the
+  // chains, the longest first, then by name.
+  var chain = function (t) { return /\(chain\)$/.test(t[1]) ? 1 : 0; };
+  M.threads.map(function (t, i) { return i; }).sort(function (a, b) {
+    var x = M.threads[a], y = M.threads[b];
+    return chain(x) - chain(y) || y[2] - x[2] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0) || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
+  }).forEach(function (i) {
+    var t = M.threads[i], o = document.createElement("option");
     o.value = i; o.textContent = t[1] + " \u00b7 " + t[2];
     pickThread.appendChild(o);
   });

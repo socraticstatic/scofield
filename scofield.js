@@ -307,11 +307,19 @@
       t.scrollIntoView({ block: head ? "start" : "center", behavior: "instant" });
     }
   }
+  // A verse the address names and the chapter does not have. The page opened at its head with
+  // no word; the reader is told how far the chapter runs.
+  function past() {
+    var m = /^v(\d+)-(\d+)$/.exec(named()), last = 0, title = document.querySelector(".bt");
+    if (!m || document.getElementById(m[0]) || !window.__desk || !window.__desk.tell) return;
+    Array.prototype.forEach.call(page.querySelectorAll(".v[id^='v" + m[1] + "-']"), function (v) { last = Math.max(last, +v.id.split("-")[1]); });
+    if (last && +m[2] > last) window.__desk.tell((title ? title.textContent.trim() + " " : "Chapter ") + m[1] + " has " + last + (last === 1 ? " verse." : " verses."));
+  }
   window.addEventListener("hashchange", function () {
     markRange();
     layout();
     var t = document.getElementById(named());
-    if (t) arrive(t, false);
+    if (t) arrive(t, false); else past();
   });
   page.addEventListener("click", function (e) {
     var more = e.target.closest(".more");
@@ -559,7 +567,7 @@
     layout();
     if (location.hash) {
       var t = document.getElementById(named());
-      if (t) arrive(t, true);
+      if (t) arrive(t, true); else past();
     }
   });
 })();

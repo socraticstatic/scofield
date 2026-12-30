@@ -34,6 +34,8 @@
   // the verses bear out, and a word is matched by how it begins, so "honored" finds "honoured".
   var SPELL = window.__spell || {}, SPELT = Object.keys(SPELL).sort(function (a, b) { return b.length - a.length; });
   function printed(t) {
+    // a phrase is respelled word by word
+    if (t.indexOf(" ") >= 0) { var p = t.split(" ").map(function (w) { return printed(w) || w; }).join(" "); return p === t ? "" : p; }
     for (var i = 0; i < SPELT.length; i++) if (t.indexOf(SPELT[i]) === 0) return SPELL[SPELT[i]] + t.slice(SPELT[i].length);
     return "";
   }
@@ -163,7 +165,9 @@
     head.appendChild(document.createTextNode(" and "));
     head.appendChild(said(f.n_notes, "note", "notes", "in-notes"));
     // a phrase asked for in its own quotation marks is not given a second pair
-    head.appendChild(document.createTextNode(" have every word of \u201c" + q.trim().replace(/^["\u201c]([^"\u201c\u201d]*)["\u201d]$/, "$1") + "\u201d."));
+    // and a sentence pasted with its own stop is not closed with a second
+    var quoted = q.trim().replace(/^["\u201c]([^"\u201c\u201d]*)["\u201d]$/, "$1");
+    head.appendChild(document.createTextNode(" have every word of \u201c" + quoted + "\u201d" + (/[.!?]$/.test(quoted) ? "" : ".")));
     out.appendChild(head);
     // said to a screen reader in one line; the list itself is not read aloud as it arrives
     var told = document.getElementById("said");

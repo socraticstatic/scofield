@@ -295,6 +295,12 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .essays ul, .heads ul { list-style: none; margin: 0; padding: 0; }
 .essays li, .heads li { padding: 0.14rem 0; break-inside: avoid; }
 .essays li .hw, .heads li .hw { margin-right: 0.5em; }
+/* "and 110 more" opens the rest where it stands, in the line */
+.heads .rest, .heads .rest summary { display: inline; }
+/* room for a finger above and below its words; set in the line, this moves nothing */
+.heads .rest summary { cursor: pointer; list-style: none; text-decoration: underline dotted; text-underline-offset: 0.2em; padding: 0.2rem 0; position: relative; z-index: 1; }
+.heads .rest summary::-webkit-details-marker { display: none; }
+.heads .rest[open] summary::after { content: ":"; }
 .essays li a, .heads li a { color: var(--muted); text-decoration: none; font-variant-numeric: lining-nums; }
 .essays li a:hover, .heads li a:hover { color: var(--rubric); }
 .essays .wc { color: var(--muted); margin-left: 0.5em; font-size: 0.9em; font-variant-numeric: lining-nums; }
@@ -769,6 +775,9 @@ canvas:focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
   /* in a book the bar is one row while reading: the way back is in the Menu with the rest */
   .bar.has-book .trail { display: none; }
   .bar.has-book.open .trail { display: flex; margin: 0; padding-top: 0.35rem; border-top: 1px solid var(--rule); }
+  /* and while one waits there the Menu carries a mark, set on its corner so the bar keeps its measure */
+  .menu-btn { position: relative; }
+  body.trailed .bar.has-book:not(.open) .menu-btn::after { content: ""; position: absolute; top: -0.22rem; right: -0.22rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--rubric); }
   /* a field set smaller than 16px makes an iPhone pull the whole page in toward it */
   .go input { font-size: 16px; letter-spacing: 0.01em; }
   .bar.has-book .ctl { display: none; }
