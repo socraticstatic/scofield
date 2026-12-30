@@ -110,11 +110,19 @@
   function place(target, host) {
     host.appendChild(pop);
     pop.hidden = false;
+    pop.style.maxHeight = "";
     var r = target.getBoundingClientRect();
     var w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.min(Math.max(12, r.left), window.innerWidth - w - 12);
+    // Below its words if it fits there, else above; where it fits on neither side it takes the
+    // larger and scrolls inside it. It never lies over the words it speaks of.
+    var below = window.innerHeight - 12 - (r.bottom + 8), above = r.top - 8 - 12;
     var top = r.bottom + 8;
-    if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 8);
+    if (h > below) {
+      if (h <= above) top = r.top - 8 - h;
+      else if (above > below) { pop.style.maxHeight = Math.max(above, 60) + "px"; top = r.top - 8 - pop.offsetHeight; }
+      else pop.style.maxHeight = Math.max(below, 60) + "px";
+    }
     pop.style.left = left + "px";
     pop.style.top = top + "px";
   }
@@ -175,8 +183,13 @@
     var link = e.target.closest && e.target.closest("a.ref");
     if (link) showVerses(link);
   });
+  // A preview of verses goes when the page moves. A list of citing notes is read and chosen from:
+  // it goes with its verse number, and is put away when the number has left the screen.
   window.addEventListener("scroll", function () {
-    if (popOwner && popOwner.classList && popOwner.classList.contains("ref")) hide();
+    if (!popOwner || pop.hidden || !popOwner.classList) return;
+    if (popOwner.classList.contains("ref")) { hide(); return; }
+    var r = popOwner.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) hide(); else place(popOwner, pop.parentNode);
   }, { passive: true });
 
   // ------------------------------------------------------ the long notes
@@ -258,7 +271,10 @@
       window.scrollBy({ top: -(Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0) + 18), behavior: "instant" });
     } else if (first || t.classList.contains("note")) {
       // arrive, do not travel; a chapter opens at its head, a verse or note mid-screen
-      t.scrollIntoView({ block: t.classList.contains("chead") || t.classList.contains("sub") ? "start" : "center", behavior: "instant" });
+      // (a note taller than the room under the bar is shown from its head, not its middle)
+      var bar = document.querySelector(".bar"), room = window.innerHeight - (bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) - 24;
+      var head = t.classList.contains("chead") || t.classList.contains("sub") || t.offsetHeight > room;
+      t.scrollIntoView({ block: head ? "start" : "center", behavior: "instant" });
     }
   }
   window.addEventListener("hashchange", function () {

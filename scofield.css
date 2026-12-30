@@ -836,6 +836,8 @@ body.read .nk { display: none; }
 .fan .here, .thr .here { fill: var(--rubric); }
 .fan text { font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase; fill: var(--muted); font-family: var(--serif); }
 .fan .ends { display: none; }
+/* the drawing is scaled to its column: between 1180 and 1340 px it is narrower than it was drawn, and its names with it */
+@media (min-width: 1180px) and (max-width: 1340px) { .fan text { font-size: 11px; } }
 .fan figcaption {
   display: flex; gap: 1.4rem; justify-content: flex-end; margin-top: 0.1rem;
   color: var(--muted); font-size: 0.71rem; font-variant-numeric: lining-nums;
@@ -899,6 +901,9 @@ body.read .flow mark.lem { border-bottom-color: transparent; }
 .nh .lc { display: none; color: var(--muted); font-variant-numeric: lining-nums; }
 .nh .ow { display: none; min-width: 0; flex: 1 1 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--note); }
 .note .seep { display: none; }
+/* The iPhone's engine keeps a link that ends a folded text in sight after the ellipsis ("8\2026  Ror").
+   A body that ends in a citation is given an end that is no link and has no width. */
+.note .nb p::after { content: "\200B"; }
 .note.bare .nb { display: none; }
 .note.long .nb { -webkit-line-clamp: 4; }
 .note .more { display: block; font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 0.18rem; }
@@ -1033,4 +1038,11 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
 /* the narrowest phones: the longest names (1 Thessalonians, Deuteronomy) stay inside the screen */
 @media (max-width: 350px) {
   .front .bt { font-size: 12vw; overflow-wrap: break-word; }
+}
+/* Between a phone and a desk the bar stands three rows tall and stays at the top: what an address
+   within the page names (a heading from "In this chapter", a verse) lands clear of it. */
+@media (min-width: 701px) and (max-width: 1179px) and (min-height: 501px) {
+  .v, .note { scroll-margin-top: 9.4rem; }
+  .flow > .sub { scroll-margin-top: 9rem; }
+  .ch, .chead { scroll-margin-top: 8.4rem; }
 }
