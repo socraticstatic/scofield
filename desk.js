@@ -72,10 +72,16 @@
       return { id: book + "." + v.id, kind: "verse", ref: name + " " + m[1] + ":" + m[2], href: book + "-" + m[1] + ".html#" + v.id,
         text: copy.textContent.replace(/\s+/g, " ").trim(), leaf: window.__leafAt ? window.__leafAt(+m[1], +m[2]) : null };
     };
+    // His note as it is read: where one paragraph ends and the next begins there is a space.
+    var noteText = function (nb) {
+      var copy = nb.cloneNode(true);
+      Array.prototype.forEach.call(copy.querySelectorAll("p, div, li, br, blockquote"), function (b) { b.parentNode.insertBefore(document.createTextNode(" "), b.nextSibling); });
+      return copy.textContent.replace(/\s+/g, " ").trim();
+    };
     var noteItem = function (n) {
       var m = /^v(\d+)-(\d+)$/.exec(n.dataset.v || ""), hw = n.querySelector(".hw"), nb = n.querySelector(".nb");
       return { id: book + "." + n.id, kind: "note", ref: name + (m ? " " + m[1] + ":" + m[2] : ""), head: hw ? hw.textContent : "",
-        href: book + (m ? "-" + m[1] : "") + ".html#" + n.id, text: nb ? nb.textContent.replace(/\s+/g, " ").trim() : "",
+        href: book + (m ? "-" + m[1] : "") + ".html#" + n.id, text: nb ? noteText(nb) : "",
         leaf: m && window.__leafAt ? window.__leafAt(+m[1], +m[2]) : null };
     };
     Array.prototype.forEach.call(page.querySelectorAll(".note .nh"), function (nh) {
@@ -254,13 +260,29 @@
     if (!list.children.length) b.focus();
   }
 
-  // A verse kept in another tab arrives here; what is being typed is left alone.
+  // What another tab kept, wrote, set in order or cleared arrives here, all of it: the title, the
+  // frame and its boxes, and the reader's note on each card. Only the box being typed in is left
+  // alone. Were less taken in, the next word written here would undo what was written there.
   function takeIn() {
-    var mineById = {};
-    state.items.forEach(function (i) { mineById[i.id] = i; });
-    state.items = read().items.map(function (i) { return mineById[i.id] || i; });
-    var at = document.activeElement, li = list.contains(at) && at.closest("li");
-    if (li && at.tagName === "TEXTAREA") { stale = true; return; }
+    var d = read(), at = document.activeElement, li = list.contains(at) && at.closest("li");
+    var typing = li && at.tagName === "TEXTAREA", own = {};
+    state.items.forEach(function (i) { own[i.id] = i; });
+    state.items = d.items.map(function (i) {
+      var o = own[i.id];
+      if (!o) return i;
+      if (!(typing && li.dataset.id === i.id)) o.mine = i.mine;
+      return o;
+    });
+    if (at !== titleBox) { state.title = d.title || ""; titleBox.value = state.title; }
+    var inBox = boxes.contains(at) && at.tagName === "TEXTAREA", key = inBox ? state.frame + "." + at.id.slice(2) : "";
+    var mine = key ? state.fields[key] : null, f = FRAMES[d.frame] ? d.frame : "plain";
+    state.fields = d.fields;
+    if (key && mine != null) state.fields[key] = mine;
+    if (!inBox && at !== pick && f !== state.frame) { state.frame = f; pick.value = f; frame(); }
+    else Array.prototype.forEach.call(boxes.querySelectorAll("textarea"), function (t) {
+      if (t !== at) { t.value = state.fields[state.frame + "." + t.id.slice(2)] || ""; grow(t); }
+    });
+    if (typing) { stale = true; return; }
     stale = false;
     cards(li ? { id: li.dataset.id, act: at.dataset.act || "Up" } : null);
   }
@@ -313,14 +335,17 @@
     var q = addBox.value.trim(), m = /^(.*?\d)\s*[-\u2013]\s*(\d+)\s*$/.exec(q), to = 0;
     if (m) { q = m[1]; to = +m[2]; }
     var r = window.__parseRef && window.__parseRef(q);
-    if (!r || !r.c || !r.v) { addTold.textContent = "Give a book, chapter and verse, as John 3:16 or John 3:16-18."; return; }
+    var how = "Give a book, chapter and verse, as John 3:16 or John 3:16-18.";
+    if (r && r.over) { addTold.textContent = r.name + " has " + r.over + (r.over === 1 ? " chapter. " : " chapters. ") + how; return; }
+    if (!r || !r.c || !r.v) { addTold.textContent = how; return; }
     addTold.textContent = "Reading " + r.name + "\u2026";
     bookData(r.id).then(function (d) {
-      var texts = [], end = Math.max(to, r.to || 0, r.v), k, t;
+      // "3:16ff" is the rest of the chapter, and so is a passage that runs on into the next
+      var texts = [], end = r.rest || r.past ? 1e9 : Math.max(to, r.to || 0, r.v), k, t;
       for (k = r.v; k <= end; k++) {
         t = d.v[r.c + ":" + k];
         if (!t) break;
-        texts.push((end > r.v ? k + " " : "") + t);
+        texts.push([k, t]);
       }
       if (!texts.length) { addTold.textContent = "There is no " + r.name + " " + r.c + ":" + r.v + "."; return; }
       var lastV = r.v + texts.length - 1, span = lastV > r.v;
@@ -329,10 +354,10 @@
       if (state.items.some(function (i) { return i.id === id; })) { addTold.textContent = ref + " is already on the desk."; return; }
       var leaf = null;
       (d.leaf || []).forEach(function (l) { if (l[1] < r.c || (l[1] === r.c && l[2] <= r.v)) leaf = l[0]; });
-      state.items.push({ id: id, kind: "verse", ref: ref, href: r.id + "-" + r.c + ".html#v" + r.c + "-" + r.v, text: texts.join(" "), leaf: leaf });
+      state.items.push({ id: id, kind: "verse", ref: ref, href: r.id + "-" + r.c + ".html#v" + r.c + "-" + r.v, text: texts.map(function (x) { return (span ? x[0] + " " : "") + x[1]; }).join(" "), leaf: leaf });
       saveNow(); cards();
       addBox.value = "";
-      addTold.textContent = "Added " + ref + (span && lastV < end ? ". The chapter ends there." : ".");
+      addTold.textContent = "Added " + ref + (!r.rest && lastV < end ? ". The chapter ends there." : ".");
     }, function () { addTold.textContent = "That book could not be read."; });
   });
 
@@ -354,7 +379,7 @@
       // a note is given the page its verse stands on: the note is at that page's foot, now and then overleaf
       if (it.leaf) out.push("   In the 1917 edition" + (it.kind === "note" ? " the verse is on " : ": ") + (it.leaf > 10 ? "page " + (it.leaf - 10) + " " : "") +
         "(scan: Internet Archive, " + SCAN + ", leaf " + it.leaf + ").", "");
-      if ((it.mine || "").trim()) out.push("   My note: " + it.mine.trim(), "");
+      if ((it.mine || "").trim()) out.push("   My note: " + it.mine.trim().replace(/\n(?=[^\n])/g, "\n   "), "");
     });
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
   }
@@ -370,7 +395,7 @@
     saveNow();
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([markdown(state)], { type: "text/markdown" }));
-    a.download = ((state.title || "desk").trim().replace(/[^\w -]+/g, "").replace(/\s+/g, "-").toLowerCase() || "desk") + ".md";
+    a.download = ((state.title || "desk").trim().replace(/[^\p{L}\p{M}\p{N} _-]+/gu, "").replace(/\s+/g, "-").toLowerCase() || "desk") + ".md";
     document.body.appendChild(a); a.click(); a.remove();
     tell("Saved " + a.download + ".");
   });

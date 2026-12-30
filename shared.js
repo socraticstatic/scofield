@@ -59,7 +59,8 @@
     if (to <= v) to = 0;
     // "3:21f" is the verse and the next; "3:21ff" the verse and the rest of the chapter
     if (v && !to) { if (suf === "ff") rest = true; else if (suf === "f") to = v + 1; }
-    return { id: b[0], name: b[1], c: c, v: v, to: to, rest: rest,
+    // past: the passage runs on into a later chapter ("3:21-4:5"), which no one page or card holds
+    return { id: b[0], name: b[1], c: c, v: v, to: to, rest: rest, past: !!(v && m[5] && +m[5] > c),
       href: c ? b[0] + "-" + c + ".html" + (rest ? "?to=end" : to ? "?to=" + to : "") + (v ? "#v" + c + "-" + v : "") : b[0] + ".html" };
   }
   window.__parseRef = parseRef;
