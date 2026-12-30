@@ -362,8 +362,8 @@ body.read .trail:hover { opacity: 1; }
 }
 /* on a tablet it shares the row of the four doors instead of adding a row to the bar */
 @media (min-width: 701px) and (max-width: 1179px) {
-  .bar .ctl { grid-column: 1; }
-  .bar .trail { grid-column: 2; justify-content: flex-end; margin: 0; min-width: 0; }
+  .bar .ctl { grid-row: 3; }
+  .bar .trail { grid-row: 3; justify-self: end; justify-content: flex-end; margin: 0; min-width: 0; max-width: calc(100% - 17rem); }
 }
 @media (max-width: 1179px) {
   body.read .bar .trail { opacity: 1; }
