@@ -15,7 +15,23 @@
   }
 
   // ------------------------------------------------ notes level with text
-  function layout() {
+  // A folded note shows its first lines. The references below the fold are in the sheet the note
+  // opens to. Folded away they take no keyboard: the fold would scroll inside itself to show
+  // them, and stay scrolled, its first lines gone.
+  function stops() {
+    notes.forEach(function (n) {
+      var nb = n.querySelector(".nb");
+      if (!nb) return;
+      if (nb.scrollTop) nb.scrollTop = 0;
+      var cut = nb.scrollHeight > nb.clientHeight + 1, floor = nb.getBoundingClientRect().bottom;
+      Array.prototype.forEach.call(nb.querySelectorAll("a"), function (a) {
+        var r = a.getClientRects()[0];
+        if (cut && r && r.top >= floor - 1) a.tabIndex = -1; else a.removeAttribute("tabindex");
+      });
+    });
+  }
+  function layout() { seatNotes(); stops(); }
+  function seatNotes() {
     var read = document.body.classList.contains("read");
     if (!wide.matches || read) {
       notes.forEach(function (n) { n.style.top = ""; });
@@ -108,7 +124,9 @@
   var hideTimer = 0;
 
   function place(target, host) {
-    host.appendChild(pop);
+    // set down again only where it is not already: taken out and put back, it lost the keyboard
+    // a reader had in its list whenever the page moved
+    if (pop.parentNode !== host) host.appendChild(pop);
     pop.hidden = false;
     pop.style.maxHeight = "";
     var r = target.getBoundingClientRect();
@@ -179,9 +197,12 @@
     var link = e.target.closest && e.target.closest("a.ref");
     if (link && popOwner === link) hideTimer = setTimeout(hide, 120);
   });
+  // A preview belongs to the link the keyboard is on, and a list of citing notes to its number:
+  // when the keyboard moves to anything else they go, and do not lie over what it has moved to.
   document.addEventListener("focusin", function (e) {
     var link = e.target.closest && e.target.closest("a.ref");
     if (link) showVerses(link);
+    else if (popOwner && e.target !== popOwner && !pop.contains(e.target)) hide();
   });
   // A preview of verses goes when the page moves. A list of citing notes is read and chosen from:
   // it goes with its verse number, and is put away when the number has left the screen.
@@ -424,12 +445,37 @@
         e.stopPropagation();
         if (popOwner === num) hide(); else showCited(num, d.cited[key]);
       });
+      // by keyboard: Enter or the space bar opens the list and goes into it
+      num.addEventListener("keydown", function (e) {
+        if ((e.key !== "Enter" && e.key !== " ") || !document.body.classList.contains("cite")) return;
+        e.preventDefault(); e.stopPropagation();
+        if (popOwner === num) { hide(); return; }
+        showCited(num, d.cited[key]);
+        var first = pop.querySelector("a");
+        if (first) first.focus({ preventScroll: true });
+      });
     });
+    reach();
   });
+  // In Citations a cited verse number is a control, and the keyboard stops on it; out of
+  // Citations it is a number again.
+  function reach() {
+    var on = document.body.classList.contains("cite");
+    Array.prototype.forEach.call(page.querySelectorAll(".cited"), function (n) {
+      if (on) { n.tabIndex = 0; n.setAttribute("role", "button"); }
+      else { n.removeAttribute("tabindex"); n.removeAttribute("role"); }
+    });
+  }
   document.addEventListener("click", function (e) {
     if (!pop.hidden && !pop.contains(e.target) && popOwner && !popOwner.contains(e.target)) hide();
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    // from inside a list of citing notes, the keyboard goes back to the number it came from
+    var back = !pop.hidden && popOwner && pop.contains(document.activeElement) ? popOwner : null;
+    hide();
+    if (back && back.focus) back.focus({ preventScroll: true });
+  });
 
   // ------------------------------------------------------------ controls
   var modeButtons = Array.prototype.slice.call(document.querySelectorAll("[data-mode]"));
@@ -449,6 +495,7 @@
       localStorage.setItem("scofield.cite", cite ? "1" : "");
     } catch (err) { /* private windows refuse storage; the view still changes */ }
     hide();
+    reach();
     layout();
   }
   var mode = "study", cite = false;

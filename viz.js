@@ -132,6 +132,33 @@
     grid.addEventListener("mousemove", function (e) { hover = at(e); grid.style.cursor = hover && m[hover[0]][hover[1]] ? "pointer" : "default"; draw(); tell(hover || sel); });
     grid.addEventListener("mouseleave", function () { hover = null; draw(); tell(sel); });
     grid.addEventListener("click", function (e) { choose(at(e)); });
+    // The figure under the keyboard, which until now reached only the twelve pairs named beside
+    // it: the arrows go from square to square, and Enter or the space bar reads its links.
+    grid.tabIndex = 0;
+    function show(f) {
+      var sc = grid.parentNode, px = L + f[1] * cell, r, py, bar = document.querySelector("header.bar"), floor = bar ? bar.getBoundingClientRect().bottom : 0;
+      if (px - 40 < sc.scrollLeft) sc.scrollLeft = Math.max(0, px - 40);
+      else if (px + cell + 8 > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = px + cell + 8 - sc.clientWidth;
+      r = grid.getBoundingClientRect(); py = r.top + T + f[0] * cell;
+      if (py < floor + 8) window.scrollBy({ top: py - floor - 40, behavior: "instant" });
+      else if (py + cell > window.innerHeight - 8) window.scrollBy({ top: py + cell - window.innerHeight + 40, behavior: "instant" });
+    }
+    grid.addEventListener("keydown", function (e) {
+      var f = hover || sel || best, k = e.key, row = f[0], col = f[1];
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (k === "Enter" || k === " ") { e.preventDefault(); choose([row, col]); return; }
+      if (k === "ArrowRight") col = Math.min(N - 1, col + 1);
+      else if (k === "ArrowLeft") col = Math.max(0, col - 1);
+      else if (k === "ArrowDown") row = Math.min(N - 1, row + 1);
+      else if (k === "ArrowUp") row = Math.max(0, row - 1);
+      else return;
+      e.preventDefault(); hover = [row, col]; draw(); tell(hover); show(hover);
+    });
+    grid.addEventListener("focus", function () {
+      if (!grid.matches(":focus-visible")) return;
+      hover = sel || best; draw(); tell(hover); show(hover);
+    });
+    grid.addEventListener("blur", function () { if (hover) { hover = null; draw(); tell(sel); } });
     // The strongest pairs, named beside the figure: what to look at first.
     var pairsBox = document.getElementById("pairs");
     if (pairsBox) {
@@ -345,6 +372,26 @@
     line.addEventListener("mousemove", function (e) { hover = near(e); line.style.cursor = hover ? "pointer" : "default"; draw(); tell(); });
     line.addEventListener("mouseleave", function () { hover = null; draw(); tell(); });
     line.addEventListener("click", function (e) { var d = near(e); if (d) location.href = d[4]; });
+    // The figure under the keyboard, which until now could not touch it: the arrows go from one
+    // dated page to the next in the order of the canon, and Enter opens the page.
+    line.tabIndex = 0;
+    var order = D.slice().sort(function (a, b) { return a[0] - b[0]; });
+    line.addEventListener("keydown", function (e) {
+      var i = order.indexOf(hover), k = e.key;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (k === "Enter" || k === " ") { if (hover) { e.preventDefault(); location.href = hover[4]; } return; }
+      if (k === "ArrowRight" || k === "ArrowDown") i = Math.min(order.length - 1, i + 1);
+      else if (k === "ArrowLeft" || k === "ArrowUp") i = Math.max(0, i - 1);
+      else if (k === "Home") i = 0;
+      else if (k === "End") i = order.length - 1;
+      else return;
+      e.preventDefault(); hover = order[i]; draw(); tell();
+    });
+    line.addEventListener("focus", function () {
+      if (!line.matches(":focus-visible")) return;
+      hover = order[0]; draw(); tell();
+    });
+    line.addEventListener("blur", function () { if (hover) { hover = null; draw(); tell(); } });
     window.addEventListener("resize", function () { draw(); hold(lead); });
     draw(); tell(); hold(lead);
   }

@@ -243,12 +243,41 @@
     hover = r; draw(); tell(hover || sel);
   });
   canvas.addEventListener("mouseleave", function () { hover = null; draw(); tell(sel); });
-  canvas.addEventListener("click", function (ev) {
-    var r = at(ev);
+  function pick(r) {
     sel = r && sel && r.from === sel.from && r.to === sel.to ? null : r;
     draw(); tell(sel); list(sel);
     document.body.dataset.trail = sel ? "Map: " + label(sel.from, sel.to) : "The map";
+  }
+  canvas.addEventListener("click", function (ev) { pick(at(ev)); });
+  // The figure under the keyboard, which until now could not touch it: the arrows go along the
+  // line a chapter at a time, down to the strip of books and along it a book at a time, and
+  // Enter or the space bar chooses as a click does.
+  canvas.tabIndex = 0;
+  var onBooks = false;
+  function bookAt(ch) { var b = M.books[bookOf[ch - 1]]; return { from: b[2], to: b[2] + b[3] - 1 }; }
+  canvas.addEventListener("keydown", function (ev) {
+    var k = ev.key, r = hover || sel || { from: 1, to: 1 }, ch = r.from, step;
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (k === "Enter" || k === " ") { ev.preventDefault(); pick(hover || sel); return; }
+    if (r.to !== r.from) onBooks = true;
+    if (k === "ArrowDown") onBooks = true;
+    else if (k === "ArrowUp") onBooks = false;
+    else if (k === "ArrowRight" || k === "ArrowLeft") {
+      step = k === "ArrowRight" ? 1 : -1;
+      ch = onBooks ? M.books[Math.max(0, Math.min(M.books.length - 1, bookOf[ch - 1] + step))][2]
+        : Math.max(1, Math.min(N, ch + step));
+    } else if (k === "Home") ch = 1;
+    else if (k === "End") ch = N;
+    else return;
+    ev.preventDefault();
+    hover = onBooks ? bookAt(ch) : { from: ch, to: ch };
+    draw(); tell(hover);
   });
+  canvas.addEventListener("focus", function () {
+    if (!canvas.matches(":focus-visible")) return;
+    hover = sel || { from: 1, to: 1 }; draw(); tell(hover);
+  });
+  canvas.addEventListener("blur", function () { if (hover) { hover = null; draw(); tell(sel); } });
   M.threads.forEach(function (t, i) {
     var o = document.createElement("option");
     o.value = i; o.textContent = t[1] + " \u00b7 " + t[2];

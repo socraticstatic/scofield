@@ -15,6 +15,9 @@
 
 * { box-sizing: border-box; }
 html { font-size: 19px; scroll-behavior: smooth; }
+/* Under the keyboard the page goes straight to what has the focus: gliding there, a second Tab
+   pressed before the glide ended left the focused control off the screen. */
+html:has(:focus-visible) { scroll-behavior: auto; }
 body {
   margin: 0;
   background: var(--paper);
@@ -677,6 +680,9 @@ body:not(.cite) #page .v > .vn:hover, body:not(.cite) #page .v > .cn:hover { col
 @media (hover: none) { .nk { opacity: 1; } }
 body.read .nk { display: none; }
 .v.kept > .vn, .v.kept > .cn { color: var(--rubric); font-weight: 600; }
+.cited:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; }
+/* drawn inside the figure's edge: its wrapper scrolls sideways, and cuts off anything outside it */
+canvas:focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
 .v.kept { text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--rubric) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
 .keep-tip { position: fixed; left: 50%; bottom: 1.6rem; transform: translateX(-50%); margin: 0; padding: 0.55rem 1rem; background: var(--ink); color: var(--paper); font-size: 0.82rem; border-radius: 2px; z-index: 40; width: max-content; max-width: calc(100vw - 2rem); box-sizing: border-box; text-align: center; }
 .keep-tip a { color: inherit; text-underline-offset: 0.2em; }
@@ -703,7 +709,7 @@ body.read .nk { display: none; }
 .card .tools, .write .out { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; margin: 0.6rem 0 0; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; }
 .card .tools button, .card .tools a, .write .out button { all: unset; cursor: pointer; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 0.1rem; }
 .card .tools button:hover, .card .tools a:hover, .write .out button:hover { color: var(--rubric); border-color: var(--rubric); }
-.card .tools button:focus-visible, .write .out button:focus-visible { outline: 2px solid var(--rubric); outline-offset: 3px; }
+.card .tools button:focus-visible, .card .tools a:focus-visible, .write .out button:focus-visible { outline: 2px solid var(--rubric); outline-offset: 3px; }
 .card .tools button:disabled { opacity: 0.35; cursor: default; }
 .card .tools .rm { margin-left: auto; }
 .write { position: sticky; top: 4.6rem; max-height: calc(100vh - 5.8rem); overflow-y: auto; padding-right: 0.4rem; }

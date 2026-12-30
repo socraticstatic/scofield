@@ -84,6 +84,23 @@
     }, true);
   });
 
+  // What has the keyboard is on the screen and clear of the bar. The bar stays at the head of the
+  // window and a browser bringing a control into view knows nothing of it: going up the page by
+  // Shift and Tab, the control came to rest beneath it. And the iPhone's engine, sent to a link
+  // in text set in columns, moved the page to where the link would stand in one column, and left
+  // it above the screen.
+  document.addEventListener("focusin", function (e) {
+    var t = e.target, bar = document.querySelector("header.bar");
+    if (!bar || !t.closest || !t.matches || t.closest("header.bar, dialog, .trail, .pop, .skip")) return;
+    requestAnimationFrame(function () {
+      if (document.activeElement !== t || !t.matches(":focus-visible")) return;
+      var floor = bar.getBoundingClientRect().bottom, r = t.getClientRects()[0] || t.getBoundingClientRect();
+      if ((!r.width && !r.height) || r.height > window.innerHeight - floor - 24) return;
+      if (r.top < floor + 4) window.scrollBy({ top: r.top - floor - 14, behavior: "instant" });
+      else if (r.bottom > window.innerHeight - 2) window.scrollBy({ top: r.bottom - window.innerHeight + 14, behavior: "instant" });
+    });
+  });
+
   // ------------------------------------------------- book and chapter lists
   var cur = document.body.dataset.book, bookPick = document.getElementById("book"), chPick = document.getElementById("chapter");
   function option(sel, value, text, on) {
@@ -91,10 +108,25 @@
     o.value = value; o.textContent = text; o.selected = !!on;
     sel.appendChild(o);
   }
+  // A list answers the pointer at once. Under the keyboard a closed list changes with every
+  // arrow and every letter typed ("r" for Romans is Ruth first), so there it waits for Enter,
+  // and a list left without Enter says again where the reader is.
+  function jump(sel, here, go) {
+    var keyed = 0, waiting = false;
+    sel.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") { keyed = Date.now(); return; }
+      if (waiting) { waiting = false; go.call(sel); }
+    });
+    sel.addEventListener("change", function () {
+      if (Date.now() - keyed < 150) { waiting = true; return; }
+      waiting = false; go.call(sel);
+    });
+    sel.addEventListener("blur", function () { if (waiting) { waiting = false; sel.value = here; } });
+  }
   if (cur && bookPick && BOOKS.length) {
     bookPick.textContent = "";
     BOOKS.forEach(function (b) { option(bookPick, b[0], b[1], b[0] === cur); });
-    bookPick.addEventListener("change", function () { location.href = this.value + ".html"; });
+    jump(bookPick, cur, function () { location.href = this.value + ".html"; });
   }
   if (cur && chPick && BOOKS.length) {
     var at = chPick.value, count = 0, k;
@@ -102,7 +134,7 @@
     chPick.textContent = "";
     if (!at) option(chPick, "", "Chapter", true);
     for (k = 1; k <= count; k++) option(chPick, "c" + k, String(k), "c" + k === at);
-    chPick.addEventListener("change", function () {
+    jump(chPick, at, function () {
       if (this.value) location.href = cur + "-" + this.value.slice(1) + ".html";
     });
     // back from another chapter, the list says where the reader is again
@@ -241,7 +273,12 @@
       var place = function () {
         if (gone) return;
         var b = document.querySelector(".bar");
-        (narrow.matches && b ? b : document.body).appendChild(wrap);
+        // In the wide frame it is fixed at the foot of the window, and comes in the document
+        // straight after the bar: at the end of the page the keyboard reached the way back
+        // only after every link in the chapter.
+        if (narrow.matches && b) b.appendChild(wrap);
+        else if (b && b.parentNode) b.parentNode.insertBefore(wrap, b.nextSibling);
+        else document.body.appendChild(wrap);
         document.body.classList.add("trailed");
         if (trail.length > 1) document.body.classList.add("trail-more");
       };
@@ -271,7 +308,12 @@
       ctl.addEventListener("click", function (e) { if (e.target.closest("a, #leaf, [data-mode]")) open(false); });
       document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) open(false); });
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && bar.classList.contains("open")) { open(false); menu.focus(); }
+        if (e.key !== "Escape" || !bar.classList.contains("open")) return;
+        // the keyboard goes back to the Menu only from inside it: from a list open in the text,
+        // Escape took the keyboard off the page it was reading and up to the bar
+        var inside = bar.contains(document.activeElement);
+        open(false);
+        if (inside) menu.focus();
       });
     }
   }
