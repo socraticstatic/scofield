@@ -10,21 +10,28 @@
   window.addEventListener("beforeunload", function () { leaving = true; });
   window.addEventListener("pagehide", function () { leaving = true; });
   window.addEventListener("pageshow", function () { leaving = false; });
+  var WAITING = "Waiting for the database\u2026";
   function rpc(name, args) {
     if (!C) return Promise.reject(new Error("no database configured"));
     var ctl = new AbortController();
     var timer = setTimeout(function () { ctl.abort(); }, 7000);
+    // A figure's page is an empty box until the answer comes. Past a second, the line under
+    // the figure says so; the figure writes over it when it is drawn.
+    var line = document.getElementById("readout");
+    var slow = setTimeout(function () { if (line && !line.textContent) line.textContent = WAITING; }, 1000);
+    var settled = function () { clearTimeout(timer); clearTimeout(slow); if (line && line.textContent === WAITING) line.textContent = ""; };
     return fetch(C.url + "/rest/v1/rpc/" + name, {
       method: "POST", signal: ctl.signal,
       headers: { apikey: C.key, Authorization: "Bearer " + C.key,
                  "Content-Profile": C.schema, "Content-Type": "application/json" },
       body: JSON.stringify(args || {})
     }).then(function (r) {
-      clearTimeout(timer);
-      if (!r.ok) throw new Error("the database answered " + r.status);
-      return r.json().then(direct);
+      if (!r.ok) { settled(); throw new Error("the database answered " + r.status); }
+      // an answer of nothing is not an answer: the view falls back to the copy on disk
+      return r.json().then(function (x) { settled(); if (x == null) throw new Error("the database answered nothing"); return direct(x); },
+        function (e) { settled(); throw e; });
     }, function (e) {
-      clearTimeout(timer);
+      settled();
       if (leaving) return new Promise(function () {});
       throw e;
     });

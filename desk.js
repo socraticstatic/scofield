@@ -15,15 +15,18 @@
     return { items: [], title: "", frame: "plain", fields: {} };
   }
   function write(d) {
-    try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { unsaved = true; return false; }
   }
+  // A private window, or a browser told to keep nothing, refuses the write. The reader is told so:
+  // nothing here says "kept" of what was not.
+  var unsaved = false, REFUSED = "Not kept: this browser is not letting the site save anything.";
   function has(id) { return read().items.some(function (i) { return i.id === id; }); }
   function toggle(item) {
     var d = read(), at = -1;
     d.items.forEach(function (i, k) { if (i.id === item.id) at = k; });
     if (at >= 0) d.items.splice(at, 1); else d.items.push(item);
-    write(d); badge();
-    return at < 0;
+    var ok = write(d); badge();
+    return ok ? at < 0 : null;      // null: it could not be written
   }
   function badge() {
     var n = read().items.length, el = document.getElementById("desk-n");
@@ -36,7 +39,7 @@
       button.textContent = on ? "Kept. Take it off the desk" : label;
       button.setAttribute("aria-pressed", on ? "true" : "false");
     }
-    button.addEventListener("click", function () { toggle(item); show(); });
+    button.addEventListener("click", function () { if (toggle(item) === null) button.textContent = REFUSED; else show(); });
     show();
   }
   window.__desk = { read: read, has: has, toggle: toggle, bind: bind, markdown: function () { return markdown(read()); } };
@@ -103,6 +106,8 @@
     var keep = function (item, isNote) {
       var on = toggle(item);
       mark();
+      tipLink.hidden = on === null;
+      if (on === null) { say(REFUSED); return; }
       say((on ? "Kept: " : "Let go: ") + item.ref + (isNote ? ", his note" + (item.head ? " at \u201c" + item.head + "\u201d" : "") : "") + ". ");
     };
     // The Keep that appears beside a touched verse.
@@ -185,15 +190,22 @@
     return e;
   }
   var saver = 0;
-  function save() { clearTimeout(saver); saver = setTimeout(function () { write(state); badge(); }, 150); }
-  function saveNow() { clearTimeout(saver); write(state); badge(); }
+  // where the browser refuses the write, the count line says the pile will not last
+  var NOTSAVED = ". Not saved: this browser is not letting the site save anything, so this pile is gone when the page closes.";
+  function wrote() {
+    var was = unsaved, ok = write(state), c = document.getElementById("count");
+    badge();
+    if (!ok && !was && c && state.items.length && c.textContent.indexOf(NOTSAVED) < 0) c.textContent += NOTSAVED;
+  }
+  function save() { clearTimeout(saver); saver = setTimeout(wrote, 150); }
+  function saveNow() { clearTimeout(saver); wrote(); }
 
   // focus: {id, act} keeps the keyboard on a moved card; {at} on the card that took a removed one's place.
   function cards(focus) {
     list.textContent = "";
     document.getElementById("empty").hidden = state.items.length > 0;
     document.getElementById("count").textContent = state.items.length
-      ? state.items.length + (state.items.length === 1 ? " thing kept" : " things kept") : "";
+      ? state.items.length + (state.items.length === 1 ? " thing kept" : " things kept") + (unsaved ? NOTSAVED : "") : "";
     state.items.forEach(function (it, k) {
       var li = el("li", "card k-" + it.kind);
       li.dataset.id = it.id;

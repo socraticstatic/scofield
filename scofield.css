@@ -1102,3 +1102,25 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
 @media (hover: none) and (min-width: 701px) {
   .bar .home, .bar .ctl > a { padding-top: 0.35rem; padding-bottom: 0.35rem; margin-top: -0.35rem; margin-bottom: -0.35rem; }
 }
+
+/* ------------------------------------------------------------ scripts off */
+/* Without scripts the books read whole. What only a script can work is put away, so that nothing
+   on the page is a control that does nothing; a long note runs to its end; and a phone's bar
+   shows the links its Menu held. */
+html:not(.js) .go, html:not(.js) .pick, html:not(.js) .menu-btn, html:not(.js) .seg, html:not(.js) .tog,
+html:not(.js) .note .more, html:not(.js) .note .nk, html:not(.js) .plate figcaption b, html:not(.js) .keeper,
+html:not(.js) form.big, html:not(.js) .map-tools, html:not(.js) .desk { display: none !important; }
+html:not(.js) .note:not(.bare) .nb { display: block; -webkit-line-clamp: unset; max-height: none; overflow: visible; }
+html:not(.js) .plate button { pointer-events: none; cursor: default; }
+@media (max-width: 700px) {
+  html:not(.js) .bar.has-book .ctl { display: flex; grid-column: 1 / -1; }
+}
+
+/* ------------------------------------------------------------ on paper */
+/* A note runs to its end: the button that opens it is not on the page. And nothing is printed
+   that only a hand on a screen can work. */
+@media print {
+  /* a note that only points to a thread has no body to print: it stays as the screen has it */
+  .note:not(.bare) .nb { display: block !important; -webkit-line-clamp: unset !important; max-height: none !important; overflow: visible !important; }
+  .keeper, .map-tools, form.big button, .skip { display: none !important; }
+}
