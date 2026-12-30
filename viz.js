@@ -165,7 +165,7 @@
       var top = [];
       for (i = 0; i < N; i++) for (j = 0; j < N; j++) if (i !== j && m[i][j]) top.push([i, j, m[i][j]]);
       top.sort(function (p, q) { return q[2] - p[2]; });
-      var h3 = document.createElement("h3"); h3.textContent = "Where the links run thickest"; pairsBox.appendChild(h3);
+      var h3 = document.createElement("h2"); h3.textContent = "Where the links run thickest"; pairsBox.appendChild(h3);
       var ol = document.createElement("ol");
       top.slice(0, 12).forEach(function (p) {
         var li = document.createElement("li"), b = document.createElement("button"), k = document.createElement("span"), bar = document.createElement("i");

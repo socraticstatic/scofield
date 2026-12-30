@@ -45,6 +45,7 @@
       n.classList.remove("tight", "slim", "line");
       n.style.removeProperty("--lines");
       n.removeAttribute("tabindex");
+      n.removeAttribute("aria-haspopup");
       var a = anchorOf(n);
       return a ? a.getBoundingClientRect().top - base + 1 : null;
     });
@@ -62,6 +63,7 @@
       var room = next - top - GAP;
       if (n.id !== aim && n.offsetHeight > room && (long || late)) {
         n.tabIndex = 0;          // a folded note opens from the keyboard too
+        n.setAttribute("aria-haspopup", "dialog");
         n.classList.add("tight");
         var k = long ? 3 : 2;
         n.style.setProperty("--lines", k);
@@ -231,10 +233,12 @@
     close.className = "close"; close.type = "button"; close.textContent = "Close";
     close.addEventListener("click", function () { sheet.close(); });
     var where = document.createElement("p");
-    where.className = "where";
+    where.className = "where"; where.id = "sheet-at";
     where.textContent = name + " " + note.querySelector(".at").textContent;
     var h = document.createElement("h2");
+    h.id = "sheet-head";
     h.textContent = head ? head.textContent : "Note";
+    sheet.setAttribute("aria-labelledby", "sheet-head sheet-at");     // a dialog is announced by its name
     var v = document.createElement("p");
     v.className = "verse";
     v.textContent = verse ? verse.textContent.replace(/^\d+/, "").trim() : "";
@@ -373,7 +377,8 @@
     close.className = "close"; close.type = "button"; close.textContent = "Close";
     close.addEventListener("click", function () { pageSheet.close(); });
     var where = document.createElement("p");
-    where.className = "where";
+    where.className = "where"; where.id = "leaf-at";
+    pageSheet.setAttribute("aria-labelledby", "leaf-at");
     where.textContent = "The 1917 page \u00b7 from " + document.querySelector(".bt").textContent + " " + l[1] + ":" + l[2];
     var nav = document.createElement("p");
     nav.className = "turn";
@@ -462,8 +467,10 @@
   function reach() {
     var on = document.body.classList.contains("cite");
     Array.prototype.forEach.call(page.querySelectorAll(".cited"), function (n) {
-      if (on) { n.tabIndex = 0; n.setAttribute("role", "button"); }
-      else { n.removeAttribute("tabindex"); n.removeAttribute("role"); }
+      // read aloud, "3, button" says nothing: the number says what it is and what it opens
+      var k = parseInt(n.title, 10) || 0;
+      if (on) { n.tabIndex = 0; n.setAttribute("role", "button"); n.setAttribute("aria-label", "Verse " + n.textContent.trim() + ", cited in " + k + (k === 1 ? " note" : " notes")); }
+      else { n.removeAttribute("tabindex"); n.removeAttribute("role"); n.removeAttribute("aria-label"); }
     });
   }
   document.addEventListener("click", function (e) {

@@ -131,6 +131,9 @@
     // a phrase asked for in its own quotation marks is not given a second pair
     head.appendChild(document.createTextNode(" have every word of \u201c" + q.trim().replace(/^["\u201c]([^"\u201c\u201d]*)["\u201d]$/, "$1") + "\u201d."));
     out.appendChild(head);
+    // said to a screen reader in one line; the list itself is not read aloud as it arrives
+    var told = document.getElementById("said");
+    if (told) told.textContent = head.textContent;
     function section(id, title, rows, cap, render, total) {
       if (!rows.length) return;
       var h = document.createElement("h2");

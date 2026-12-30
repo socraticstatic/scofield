@@ -262,7 +262,8 @@
       var clear = document.createElement("button");
       clear.type = "button"; clear.className = "clear"; clear.textContent = "Clear";
       clear.addEventListener("click", function () { write([]); gone = true; wrap.remove(); document.body.classList.remove("trailed", "trail-more"); });
-      more.addEventListener("click", function () { list.hidden = !list.hidden; clear.hidden = list.hidden; });
+      more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", function () { list.hidden = !list.hidden; clear.hidden = list.hidden; more.setAttribute("aria-expanded", String(!list.hidden)); });
       clear.hidden = true;
       wrap.appendChild(more); wrap.appendChild(list); wrap.appendChild(clear);
     }
