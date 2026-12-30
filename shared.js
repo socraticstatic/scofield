@@ -212,6 +212,8 @@
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[href]");
     if (!a || a.closest(".trail") || a.closest(".bar") || a.target === "_blank") return;
+    // opened in a new tab or window, or saved: the reader has not left this page
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     var to = a.getAttribute("href");
     if (to.charAt(0) === "#") return;
     // a move inside the same chapter is not a departure
@@ -220,73 +222,102 @@
     leave(a);
   }, true);
 
-  var trail = read(), gone = false;
+  var trail = read(), wrap = null;
   var file = location.pathname.split("/").pop() || "index.html";
-  // The browser's own Back undoes a departure: the place left is the place the reader is on again,
-  // so it is no longer a way back.
+  // Each place in the browser's own history keeps the trail as it stood on arriving there. Back
+  // and Forward then bring the reader to a place with the way back it had: Back undoes a
+  // departure, and Forward after it gives the way back again.
+  function kept() {
+    try { var st = history.state; return st && Array.isArray(st.trail) ? st.trail : null; } catch (err) { return null; }
+  }
+  function snap() {
+    try {
+      var st = history.state, next = {}, k;
+      if (st && typeof st === "object") for (k in st) next[k] = st[k];
+      next.trail = trail;
+      history.replaceState(next, "");
+    } catch (err) { /* a browser that will not keep it: the trail is as it was before */ }
+  }
+  // A place with nothing kept on it (reached before this was written): the browser's Back to
+  // the place left means it is no longer a way back.
   function undone(t) {
     var was = t.length ? t[t.length - 1].href.split("#")[0] : "";
     return was === file || (was && was === file + location.search);
   }
   var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-  if (nav && nav.type === "back_forward" && undone(trail)) { trail = trail.slice(0, -1); write(trail); }
+  if (nav && nav.type === "back_forward") {
+    if (kept()) { trail = kept(); write(trail); }
+    else if (undone(trail)) { trail = trail.slice(0, -1); write(trail); }
+  }
+  snap();
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;         // kept whole by the browser and shown again as it was left
-    var t = read();
-    if (undone(t)) write(t.slice(0, -1));
+    var t = kept();
+    if (t) write(t); else { t = read(); if (undone(t)) write(t.slice(0, -1)); }
   });
-  if (trail.length) {
-    var wrap = document.createElement("nav");
+  var narrow = window.matchMedia("(max-width: 1179px)");
+  // Not shown while the reader is still on the place they left. Where the text
+  // fills the screen from edge to edge it sits in the bar, never on the words.
+  function place() {
+    if (!wrap) return;
+    var b = document.querySelector(".bar");
+    // In the wide frame it is fixed at the foot of the window, and comes in the document
+    // straight after the bar: at the end of the page the keyboard reached the way back
+    // only after every link in the chapter.
+    if (narrow.matches && b) b.appendChild(wrap);
+    else if (b && b.parentNode) b.parentNode.insertBefore(wrap, b.nextSibling);
+    else document.body.appendChild(wrap);
+    document.body.classList.add("trailed");
+    if (trail.length > 1) document.body.classList.add("trail-more");
+  }
+  function draw() {
+    if (wrap) { wrap.remove(); wrap = null; }
+    document.body.classList.remove("trailed", "trail-more");
+    if (!trail.length) return;
+    var last = trail[trail.length - 1];
+    if (last.href === file + location.search + location.hash) return;
+    wrap = document.createElement("nav");
     wrap.className = "trail";
     wrap.setAttribute("aria-label", "Where you have been");
-    var last = trail[trail.length - 1];
+    var now = trail;
     var back = document.createElement("a");
     back.className = "back";
     back.href = last.href;
     back.textContent = "\u2190 " + last.label;
     back.title = last.label;
-    back.addEventListener("click", function () { write(trail.slice(0, -1)); });
+    back.addEventListener("click", function () { write(now.slice(0, -1)); });
     wrap.appendChild(back);
-    if (trail.length > 1) {
+    if (now.length > 1) {
       var more = document.createElement("button");
       more.type = "button";
-      more.textContent = "Trail \u00b7 " + trail.length;
+      more.textContent = "Trail \u00b7 " + now.length;
       var list = document.createElement("ol");
       list.hidden = true;
-      trail.slice().reverse().forEach(function (t, i) {
+      now.slice().reverse().forEach(function (t, i) {
         var li = document.createElement("li"), a = document.createElement("a");
         a.href = t.href; a.textContent = t.label;
-        a.addEventListener("click", function () { write(trail.slice(0, trail.length - 1 - i)); });
+        a.addEventListener("click", function () { write(now.slice(0, now.length - 1 - i)); });
         li.appendChild(a); list.appendChild(li);
       });
       var clear = document.createElement("button");
       clear.type = "button"; clear.className = "clear"; clear.textContent = "Clear";
-      clear.addEventListener("click", function () { write([]); gone = true; wrap.remove(); document.body.classList.remove("trailed", "trail-more"); });
+      clear.addEventListener("click", function () { trail = []; write(trail); snap(); draw(); });
       more.setAttribute("aria-expanded", "false");
       more.addEventListener("click", function () { list.hidden = !list.hidden; clear.hidden = list.hidden; more.setAttribute("aria-expanded", String(!list.hidden)); });
       clear.hidden = true;
       wrap.appendChild(more); wrap.appendChild(list); wrap.appendChild(clear);
     }
-    // Not shown while the reader is still on the place they left. Where the text
-    // fills the screen from edge to edge it sits in the bar, never on the words.
-    if (last.href !== file + location.search + location.hash) {
-      var narrow = window.matchMedia("(max-width: 1179px)");
-      var place = function () {
-        if (gone) return;
-        var b = document.querySelector(".bar");
-        // In the wide frame it is fixed at the foot of the window, and comes in the document
-        // straight after the bar: at the end of the page the keyboard reached the way back
-        // only after every link in the chapter.
-        if (narrow.matches && b) b.appendChild(wrap);
-        else if (b && b.parentNode) b.parentNode.insertBefore(wrap, b.nextSibling);
-        else document.body.appendChild(wrap);
-        document.body.classList.add("trailed");
-        if (trail.length > 1) document.body.classList.add("trail-more");
-      };
-      place();
-      if (narrow.addEventListener) narrow.addEventListener("change", place);
-    }
+    place();
   }
+  draw();
+  if (narrow.addEventListener) narrow.addEventListener("change", place);
+  // A move inside the page (a verse of this chapter out of a note, a passage typed in the box)
+  // loads nothing, so the way back is drawn here: at once, not at the next page.
+  window.addEventListener("hashchange", function () {
+    var t = kept();
+    if (t) trail = t; else { trail = read(); snap(); }
+    write(trail); draw();
+  });
   // -------------------------------------------------- the bar on a phone
   // The first row scrolls away and the second stays. In a book, Menu opens the rest.
   var bar = document.querySelector(".bar");

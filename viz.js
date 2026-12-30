@@ -371,7 +371,7 @@
     }
     line.addEventListener("mousemove", function (e) { hover = near(e); line.style.cursor = hover ? "pointer" : "default"; draw(); tell(); });
     line.addEventListener("mouseleave", function () { hover = null; draw(); tell(); });
-    line.addEventListener("click", function (e) { var d = near(e); if (d) location.href = d[4]; });
+    line.addEventListener("click", function (e) { var d = near(e); if (d) { if (window.__leave) window.__leave(); location.href = d[4]; } });
     // The figure under the keyboard, which until now could not touch it: the arrows go from one
     // dated page to the next in the order of the canon, and Enter opens the page.
     line.tabIndex = 0;
@@ -379,7 +379,7 @@
     line.addEventListener("keydown", function (e) {
       var i = order.indexOf(hover), k = e.key;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (k === "Enter" || k === " ") { if (hover) { e.preventDefault(); location.href = hover[4]; } return; }
+      if (k === "Enter" || k === " ") { if (hover) { e.preventDefault(); if (window.__leave) window.__leave(); location.href = hover[4]; } return; }
       if (k === "ArrowRight" || k === "ArrowDown") i = Math.min(order.length - 1, i + 1);
       else if (k === "ArrowLeft" || k === "ArrowUp") i = Math.max(0, i - 1);
       else if (k === "Home") i = 0;

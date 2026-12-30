@@ -40,7 +40,7 @@
     }
     var base = flow.getBoundingClientRect().top;
     // the note the address names is the one the reader came for: it is never folded
-    var aim = decodeURIComponent(location.hash.slice(1));
+    var aim = named();
     var wants = notes.map(function (n) {
       n.classList.remove("tight", "slim", "line");
       n.style.removeProperty("--lines");
@@ -99,6 +99,11 @@
     var m = e.target.closest("mark.lem");
     if (m) pair(document.getElementById(m.dataset.n), false);
   });
+
+  // What the address names. An address that cannot be decoded names nothing; it is not an error.
+  function named() {
+    try { return decodeURIComponent(location.hash.slice(1)); } catch (err) { return ""; }
+  }
 
   // -------------------------------------------------------------- data
   // Each book's verses and citations arrive as a script, so the edition
@@ -305,7 +310,7 @@
   window.addEventListener("hashchange", function () {
     markRange();
     layout();
-    var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var t = document.getElementById(named());
     if (t) arrive(t, false);
   });
   page.addEventListener("click", function (e) {
@@ -553,7 +558,7 @@
   window.addEventListener("load", function () {
     layout();
     if (location.hash) {
-      var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      var t = document.getElementById(named());
       if (t) arrive(t, true);
     }
   });
