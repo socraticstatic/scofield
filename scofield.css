@@ -263,7 +263,7 @@ dialog.sheet .close:hover { color: var(--rubric); }
 }
 .lede { max-width: 33rem; margin: 0 0 3.6rem; color: var(--note); }
 .books { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem; }
-.books h2, .colophon h2, .index-page h2 {
+.books h2, .pieces h2, .colophon h2, .index-page h2 {
   font-size: 0.68rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--muted); margin: 0 0 0.8rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule);
 }
@@ -277,6 +277,37 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .books li span { font-size: 0.68rem; color: var(--muted); font-variant-numeric: lining-nums; }
 .colophon { max-width: 33rem; margin-top: 4.2rem; font-size: 0.86rem; color: var(--note); }
 .colophon p { margin: 0 0 0.8em; }
+
+/* what he printed ahead of the text and ahead of each group of books */
+.pieces { margin-top: 3.6rem; }
+.pieces ol { list-style: none; margin: 0; padding: 0; columns: 2 20rem; column-gap: 3.5rem; }
+.pieces li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding: 0.16rem 0; break-inside: avoid;
+}
+.pieces li a { text-decoration: none; }
+.pieces li a:hover { color: var(--rubric); }
+.pieces li span { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+.front .before { margin: -1.4rem 0 2.6rem; font-size: 0.9rem; color: var(--note); }
+.essay-page h1 { margin-bottom: 0.6rem; }
+.essay-page .sub { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.essay { max-width: 36rem; margin-top: 2.4rem; line-height: 1.6; }
+.essay p { margin: 0 0 0.9em; }
+.essay h2 { margin: 2.4rem 0 1rem; }
+.essay .fn { font-size: 0.84rem; color: var(--note); margin-bottom: 0.4em; }
+.essay p + .fn { margin-top: 1.6em; padding-top: 0.8em; border-top: 1px solid var(--rule); }
+.essay .fn + .fn { margin-top: 0; padding-top: 0; border-top: 0; }
+.essay .verse { margin: 0.2em 0 1em 2em; }
+.essay .verse p { margin: 0; padding-left: 1.2em; text-indent: -1.2em; }
+.essay .sig { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.4em; }
+.essay .sig span:last-child { font-variant-caps: small-caps; letter-spacing: 0.03em; margin-left: auto; }
+.essay .groups {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem 1.6rem;
+  margin: 1.2em 0 1.6em; font-size: 0.9rem; line-height: 1.4;
+}
+.essay .groups ul { list-style: none; margin: 0; padding: 0; }
+.essay .groups .gh { font-size: 0.78rem; letter-spacing: 0.06em; color: var(--rubric); margin-bottom: 0.25em; }
+.essay-page .from { max-width: 36rem; margin: 2.6rem 0 0; font-size: 0.8rem; color: var(--muted); }
 
 .index-page h2 { margin-top: 3.4rem; }
 .essays, .heads { columns: 3; column-gap: 2.4rem; font-size: 0.78rem; line-height: 1.45; }
@@ -1100,7 +1131,7 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
   .where a { position: relative; z-index: 1; padding: 0.5rem 0.4rem; margin: -0.5rem -0.4rem; }
   .where .nx { margin-left: auto; }
   form.big button { padding: 0.5rem 0.4rem; margin: -0.5rem -0.4rem; }
-  .essays li a, .heads li a, .eyebrow a { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .essays li a, .heads li a, .eyebrow a, .pieces li a, .before a, .from a { padding-top: 0.25rem; padding-bottom: 0.25rem; }
   .jump a { display: inline-block; min-width: 24px; line-height: 28px; text-align: center; margin-right: 0.1em; }
   .seg button, .tog, .card .tools button, .note .more, .toc a, #results li > a { position: relative; }
   .seg button::before, .tog::before, .card .tools button::before, .note .more::before, .toc a::before, #results li > a::before, .stops .at::before {
