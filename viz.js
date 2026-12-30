@@ -26,12 +26,22 @@
     panel.textContent = "";
     if (!rows.length) return;
     var h = document.createElement("h2"); h.textContent = title; panel.appendChild(h);
-    rows.slice(0, 400).forEach(function (l) {
+    rows.forEach(function (l) {
       var p = document.createElement("p"), a = document.createElement("a"), b = document.createElement("a");
       a.href = l[4]; a.textContent = l[2]; b.href = l[5]; b.textContent = l[3];
       p.appendChild(a); p.appendChild(document.createTextNode(" \u2192 ")); p.appendChild(b);
       panel.appendChild(p);
     });
+    // the list may be written above the pair that was clicked or below the square: it is
+    // brought into the window, by the least movement (it scrolls in a box of its own)
+    panel.scrollTop = 0; panel.scrollIntoView({ block: "nearest" });
+  }
+  // A line of words that is long before the figure is touched and short after keeps the height
+  // of its long state, so the page does not move under the pointer.
+  function hold(text) {
+    var was = readout.textContent;
+    readout.style.minHeight = ""; readout.textContent = text;
+    readout.style.minHeight = readout.offsetHeight + "px"; readout.textContent = was;
   }
 
   // ------------------------------------------------------------ the matrix
@@ -150,8 +160,8 @@
         .catch(function () { if (mine === asked) panel.textContent = "The links could not be read just now."; });
     }
     var asked = 0;
-    window.addEventListener("resize", draw);
-    draw(); tell(null);
+    window.addEventListener("resize", function () { draw(); hold(lead); });
+    draw(); tell(null); hold(lead);
   }
 
   // -------------------------------------------------------------- his dates
@@ -310,10 +320,20 @@
         }
       }
     }
+    // The dot under the pointer: the nearest column of the canon, and in it (two pages of one
+    // chapter may carry different dates, and on a narrow screen many chapters share a column)
+    // the dot nearest in height, on the line or in the New Testament's enlargement.
     function near(e) {
-      var r = line.getBoundingClientRect(), px = e.clientX - r.left, best = null, bd = 1e9;
-      D.forEach(function (d) { var k = Math.abs(x(d[0]) - px); if (k < bd) { bd = k; best = d; } });
-      return bd < 24 ? best : null;
+      var r = line.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, best = null, bd = 1e9, by = 1e9;
+      D.forEach(function (d) { var k = Math.abs(x(d[0]) - px); if (k < bd) bd = k; });
+      if (bd >= 24) return null;
+      D.forEach(function (d) {
+        if (Math.abs(x(d[0]) - px) > bd + 1.5) return;
+        var k = Math.abs(y(d[1]) - py);
+        if (inset && d[0] >= NT && !d[6] && d[1] >= inset.lo && d[1] <= inset.hi) k = Math.min(k, Math.abs(inset.y(d[1]) - py));
+        if (k < by) { by = k; best = d; }
+      });
+      return best;
     }
     var lead = line.dataset.lead;
     function tell() {
@@ -325,7 +345,7 @@
     line.addEventListener("mousemove", function (e) { hover = near(e); line.style.cursor = hover ? "pointer" : "default"; draw(); tell(); });
     line.addEventListener("mouseleave", function () { hover = null; draw(); tell(); });
     line.addEventListener("click", function (e) { var d = near(e); if (d) location.href = d[4]; });
-    window.addEventListener("resize", draw);
-    draw(); tell();
+    window.addEventListener("resize", function () { draw(); hold(lead); });
+    draw(); tell(); hold(lead);
   }
 })();

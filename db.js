@@ -22,12 +22,21 @@
     }).then(function (r) {
       clearTimeout(timer);
       if (!r.ok) throw new Error("the database answered " + r.status);
-      return r.json();
+      return r.json().then(direct);
     }, function (e) {
       clearTimeout(timer);
       if (leaving) return new Promise(function () {});
       throw e;
     });
+  }
+  // The database names a place by its book ("GEN.html#n18-1"), and the book's front then sends
+  // the reader on. Here each place is given its chapter's own address, as the copy on disk has
+  // it, so no link in any view goes by way of a second page. An introduction ("GEN.html") is left.
+  function direct(x) {
+    if (typeof x === "string") return x.replace(/^([0-9A-Z]{3})\.html#([nv])(\d+)-/, "$1-$3.html#$2$3-");
+    if (Array.isArray(x)) { for (var i = 0; i < x.length; i++) x[i] = direct(x[i]); return x; }
+    if (x && typeof x === "object") Object.keys(x).forEach(function (k) { x[k] = direct(x[k]); });
+    return x;
   }
   function script(src) {
     return new Promise(function (done, fail) {

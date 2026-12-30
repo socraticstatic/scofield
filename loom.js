@@ -21,10 +21,6 @@
     var RULE = css.getPropertyValue("--rule").trim(), MUTED = css.getPropertyValue("--muted").trim();
     var PAPER = css.getPropertyValue("--paper").trim(), SERIF = css.getPropertyValue("--serif");
     var T = D.threads, B = D.books, V = D.verses, n = T.length;
-    // The database names a note by its book ("MAT.html#n17-2") and the book's front sends the reader
-    // on. The address of the chapter itself spares that page.
-    function direct(h) { return String(h).replace(/^([0-9A-Z]+)\.html#n(\d+)-/, "$1-$2.html#n$2-"); }
-    T.forEach(function (t) { t[4][2] = direct(t[4][2]); t[6].forEach(function (p) { p[2] = direct(p[2]); }); });
     var W, H, rowH, x0, x1, top, GUT, FOOT = 24, hover = -1, sel = -1, notes = [];
     var NT = B[39][2];                       // Matthew's first verse
 

@@ -498,6 +498,9 @@ body.read .whose .wr { display: inline; }
 .map-links li span { color: var(--muted); }
 .map-links a { text-decoration: none; }
 .map-links a:hover { color: var(--rubric); }
+/* a list is written after a click and its name brought into the window: clear of the bar from above, with a few rows from below */
+.map-links h2 { scroll-margin: 4.5rem 0 9rem; }
+.map-links.one { scroll-margin: 4.5rem 0 1rem; }
 
 /* --------------------------------------------------------------- search */
 
@@ -598,7 +601,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .matrix-wrap canvas { display: block; }
 .matrix-wrap .readout { text-align: left; margin: 3.6rem 0 1.2rem; font-size: 1rem; line-height: 1.45; color: var(--ink); }
 .map-links.one { display: block; margin: 0; max-width: none; max-height: 60vh; overflow: auto; }
-@media (max-width: 1000px) { .matrix-wrap { grid-template-columns: 1fr; } .matrix-wrap .readout { margin-top: 1.2rem; } }
+@media (max-width: 1240px) { .matrix-wrap { grid-template-columns: 1fr; } .matrix-wrap .readout { margin-top: 1.2rem; } }
 
 /* a word-sized chart beside each book: where the notes fall */
 .spark { flex: none; margin: 0 0.6rem 0 auto; overflow: visible; }
@@ -653,9 +656,10 @@ body[data-source="disk"] .source { color: var(--rubric); }
 .pairs button:hover, .pairs button:focus-visible { color: var(--rubric); }
 .pairs i { display: block; height: 5px; background: var(--muted); opacity: 0.7; justify-self: start; }
 .pairs span { text-align: right; color: var(--muted); font-variant-numeric: lining-nums; font-size: 0.78rem; }
-@media (max-width: 1000px) { .matrix-wrap .side .lede { margin-top: 1.4rem; } }
+@media (max-width: 1240px) { .matrix-wrap .side .lede { margin-top: 1.4rem; } }
 .canon-wrap canvas { display: block; max-width: none; }
-@media (max-width: 1000px) { .matrix-wrap { grid-template-columns: minmax(0, 1fr); } }
+/* the figure is 818 px wide: under 1240 the words beside it had a sliver (95 px at 1024), so they go beneath */
+@media (max-width: 1240px) { .matrix-wrap { grid-template-columns: minmax(0, 1fr); } }
 
 /* ------------------------------------------------------------------ the desk */
 .bar .desk-link #desk-n { color: var(--rubric); font-variant-numeric: lining-nums; }
@@ -1055,6 +1059,9 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
 @media (max-width: 430px) {
   /* a thread's name is one long word as often as not: "Foreknowledge" ran past the margin at 320 */
   .thread-page h1, .loom-one h2 { font-size: min(2.1rem, 10.5vw); overflow-wrap: break-word; }
+  /* the map's picker of threads stood beside its label and ran 43 px off a 320 px screen: it goes beneath */
+  .map-tools label { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; max-width: 100%; }
+  .map-tools select { margin-left: 0; max-width: 100%; }
   .front .bt { font-size: 12vw; overflow-wrap: break-word; }
 }
 /* Between a phone and a desk the bar stands three rows tall and stays at the top: what an address
@@ -1063,5 +1070,5 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
   .v, .note { scroll-margin-top: 9.4rem; }
   .flow > .sub { scroll-margin-top: 9rem; }
   .ch, .chead { scroll-margin-top: 8.4rem; }
-  #text, .heads h3, .summary, .loom-one { scroll-margin-top: 6.6rem; }
+  #text, .heads h3, .summary, .loom-one, .map-links h2, .map-links.one { scroll-margin-top: 6.6rem; }
 }

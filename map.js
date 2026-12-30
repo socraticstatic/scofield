@@ -152,13 +152,28 @@
     ctx.globalAlpha = 1;
     if (!focus && !thread && W >= 760) annotate(ctx);   // the figure says something before it is touched
   }
+  // What leaves the chapter or the book, and what comes to it from outside. For a book the links
+  // between its own chapters are neither: counted, they gave Genesis 543 arriving "from elsewhere"
+  // over a list of 295.
   function count(r) {
     var o = 0, n = 0;
     for (var a = r.from; a <= r.to; a++) {
-      out[a - 1].forEach(function (e) { o += e[2]; });
-      inn[a - 1].forEach(function (e) { n += e[2]; });
+      out[a - 1].forEach(function (e) { if (e[1] < r.from || e[1] > r.to) o += e[2]; });
+      inn[a - 1].forEach(function (e) { if (e[0] < r.from || e[0] > r.to) n += e[2]; });
     }
     return [o, n];
+  }
+  function lead() {
+    return "Most links arrive at " + hubs.slice(0, 3).map(function (h) { return label(h[0], h[0]) + " (" + h[1] + ")"; }).join(", ") +
+      ". Move across the line; click a chapter, or a book in the strip beneath it.";
+  }
+  // The line under the figure is long before the figure is touched and short after. Left to
+  // itself it gave up a line of height at the first move of the pointer, the page moved under
+  // the pointer, and the click fell on another chapter. It keeps the height of its longest state.
+  function hold() {
+    var was = readout.textContent;
+    readout.style.minHeight = ""; readout.textContent = lead();
+    readout.style.minHeight = readout.offsetHeight + "px"; readout.textContent = was;
   }
   function tell(r) {
     if (!r) {
@@ -166,8 +181,7 @@
         ? (thread[4]
           ? thread[1] + ": " + thread[2] + " places send the reader to " + label(thread[4], thread[4]) + "."
           : thread[1] + ": " + thread[2] + " places, each naming the next, read from the 1917 pages.")
-        : "Most links arrive at " + hubs.slice(0, 3).map(function (h) { return label(h[0], h[0]) + " (" + h[1] + ")"; }).join(", ") +
-          ". Move across the line; click a chapter, or a book in the strip beneath it.";
+        : lead();
       return;
     }
     var c = count(r);
@@ -208,7 +222,7 @@
       t.textContent = g[0] + " \u00b7 " + mine.length;
       sec.appendChild(t);
       var ol = document.createElement("ol");
-      mine.slice(0, 400).forEach(function (l) {
+      mine.forEach(function (l) {
         var li = document.createElement("li");
         var a = document.createElement("a"); a.href = l[4]; a.textContent = l[2];
         var arrow = document.createElement("span"); arrow.textContent = " \u2192 ";
@@ -219,6 +233,9 @@
       sec.appendChild(ol);
       panel.appendChild(sec);
     });
+    // the list is written below the figure, often below the screen: its name is brought to the
+    // foot of the window, with a few of its rows, and the figure stays where it was
+    h.scrollIntoView({ block: "nearest" });
   }
   canvas.addEventListener("mousemove", function (ev) {
     var r = at(ev);
@@ -249,7 +266,7 @@
     M.threads.forEach(function (t, i) { if (t[0] === want) { pickThread.value = i; pickThread.dispatchEvent(new Event("change")); } });
   }
   document.body.dataset.trail = "The map";
-  window.addEventListener("resize", size);
-  size(); tell(null);
+  window.addEventListener("resize", function () { size(); hold(); });
+  size(); tell(null); hold();
   }
 })();
