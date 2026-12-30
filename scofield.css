@@ -277,7 +277,12 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .index-page h2 { margin-top: 3.4rem; }
 .essays, .heads { columns: 3; column-gap: 2.4rem; font-size: 0.78rem; line-height: 1.45; }
 .essays section, .heads section { break-inside: avoid-column; margin: 0 0 1.2rem; }
-.heads section { break-inside: auto; }
+/* Every headword: each letter holds its own columns. Run as one list in three, G began at the foot
+   of the first column and went on at the head of the second, a long way above it. */
+.heads { columns: auto; }
+.heads section { break-inside: auto; margin: 0 0 2.2rem; }
+.heads ul { columns: 3; column-gap: 2.4rem; }
+.heads h3 { scroll-margin-top: 4.5rem; }
 .essays h3, .heads h3 {
   font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--rubric); margin: 0 0 0.3rem;
@@ -296,7 +301,7 @@ dialog.sheet .close:hover { color: var(--rubric); }
 /* two lists of books side by side need 991 px: under that, one */
 @media (max-width: 1000px) { .books { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
-  .essays, .heads { columns: 1; }
+  .essays, .heads, .heads ul { columns: 1; }
   .home-page h1, .index-page h1 { font-size: 2.1rem; }
 }
 
@@ -1056,4 +1061,5 @@ dialog.sheet .tail .to { margin-top: 0.5rem; }
   .v, .note { scroll-margin-top: 9.4rem; }
   .flow > .sub { scroll-margin-top: 9rem; }
   .ch, .chead { scroll-margin-top: 8.4rem; }
+  #text, .heads h3 { scroll-margin-top: 6.6rem; }
 }
