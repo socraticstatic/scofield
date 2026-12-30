@@ -63,29 +63,40 @@
     var notes = f.notes, verses = f.verses;
     var head = document.createElement("p");
     head.className = "count";
-    head.textContent = f.n_verses + (f.n_verses === 1 ? " verse" : " verses") + " and " +
-      f.n_notes + (f.n_notes === 1 ? " note" : " notes") + " have every word of \u201c" + q + "\u201d.";
+    var said = function (n, one, many, id) {
+      var text = n + (n === 1 ? " " + one : " " + many), a;
+      if (!n) return document.createTextNode(text);
+      a = document.createElement("a"); a.href = "#" + id; a.textContent = text;
+      return a;
+    };
+    head.appendChild(said(f.n_verses, "verse", "verses", "in-scripture"));
+    head.appendChild(document.createTextNode(" and "));
+    head.appendChild(said(f.n_notes, "note", "notes", "in-notes"));
+    head.appendChild(document.createTextNode((f.n_verses + f.n_notes === 1 ? " has" : " have") + " every word of \u201c" + q + "\u201d."));
     out.appendChild(head);
-    function section(title, rows, cap, render, total) {
+    function section(id, title, rows, cap, render, total) {
       if (!rows.length) return;
       var h = document.createElement("h2");
+      h.id = id;
       h.textContent = title + (total > cap ? " \u00b7 first " + cap + " of " + total : "");
       out.appendChild(h);
       var ol = document.createElement("ol");
       rows.slice(0, cap).forEach(function (r) { var li = document.createElement("li"); li.innerHTML = render(r); ol.appendChild(li); });
       out.appendChild(ol);
     }
-    section("In Scofield\u2019s notes", notes, 80, function (r) {
+    var inNotes = function () { section("in-notes", "In Scofield\u2019s notes", notes, 80, function (r) {
       var b = BOOKS[r[0]];
       return '<a href="' + (r[1] ? b[0] + "-" + r[1] + ".html#" + r[3] : b[0] + ".html") + '"><span class="at">' + esc(b[1]) + (r[1] ? " " + r[1] + ":" + r[2] : "") +
         "</span>" + (r[4] ? '<span class="hw">' + esc(r[4]) + "</span>" : "") + "</a><span class=\"t\">" +
         mark(clip(r[5], ts, 260), ts) + "</span>";
-    }, f.n_notes);
-    section("In the scripture", verses, 300, function (r) {
+    }, f.n_notes); };
+    var inScripture = function () { section("in-scripture", "In the scripture", verses, 300, function (r) {
       var b = BOOKS[r[0]];
       return '<a href="' + b[0] + "-" + r[1] + ".html#v" + r[1] + "-" + r[2] + '"><span class="at">' + esc(b[1]) + " " + r[1] + ":" + r[2] +
         "</span></a><span class=\"t\">" + mark(r[3], ts) + "</span>";
-    }, f.n_verses);
+    }, f.n_verses); };
+    // Several words are most often a line of scripture half remembered; one word, a subject he wrote on.
+    if (ts.length > 1 || /\s/.test(ts[0])) { inScripture(); inNotes(); } else { inNotes(); inScripture(); }
   }
 
   var q = new URLSearchParams(location.search).get("q") || "";

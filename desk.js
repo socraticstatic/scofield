@@ -216,7 +216,7 @@
         tools.appendChild(b);
       });
       if (it.leaf) {
-        var pg = el("a", "", "1917 page"); pg.href = "pages/" + ("000" + it.leaf).slice(-4) + ".jpg"; pg.target = "_blank"; pg.rel = "noopener";
+        var pg = el("a", "", it.leaf > 10 ? "Page " + (it.leaf - 10) + ", 1917" : "1917 page"); pg.href = "pages/" + ("000" + it.leaf).slice(-4) + ".jpg"; pg.target = "_blank"; pg.rel = "noopener";
         tools.appendChild(pg);
       }
       var rm = el("button", "rm", "Remove"); rm.type = "button";
@@ -351,7 +351,8 @@
       else if (it.kind === "note") out.push(n + "**C. I. Scofield, note at " + it.ref + (it.head ? ", \u201c" + it.head + "\u201d" : "") +
         "** (Scofield Reference Bible, 1917)", "", "   > " + it.text, "");
       else out.push(n + "**" + it.ref + "** (" + (KIND[it.kind] || it.kind) + ", Scofield Reference Bible, 1917)" + (it.text ? "  \n   " + it.text : ""), "");
-      if (it.leaf) out.push("   The 1917 page: Internet Archive, " + SCAN + ", scan leaf " + it.leaf + ".", "");
+      if (it.leaf) out.push("   In the 1917 edition: " + (it.leaf > 10 ? "page " + (it.leaf - 10) + " " : "") +
+        "(scan: Internet Archive, " + SCAN + ", leaf " + it.leaf + ").", "");
       if ((it.mine || "").trim()) out.push("   My note: " + it.mine.trim(), "");
     });
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";

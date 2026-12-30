@@ -88,6 +88,8 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .s.first { text-indent: 0; }
 .v { scroll-margin-top: 5rem; }
 .v:target { background: var(--wash); box-shadow: 0 0 0 0.18em var(--wash); }
+/* a range asked for by name: tinted line by line, no tint laid over another */
+.v.sel, .v.sel:target { background: var(--wash); box-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.06em 0; }
 .cn {
   float: left; font-size: 3.15em; line-height: 0.84; padding: 0.05em 0.13em 0 0;
   color: var(--rubric); font-variant-numeric: lining-nums;
@@ -338,6 +340,34 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .trail li a:hover { color: var(--rubric); }
 body.read .trail { opacity: 0.55; }
 body.read .trail:hover { opacity: 1; }
+/* Beside the text it keeps to the margin: a long name is cut short, never laid over the words. */
+@media (min-width: 1180px) {
+  .trail .back { max-width: 12.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* and the margin's own list and page end above it */
+  body.trailed .rail { max-height: calc(100vh - 8.7rem); }
+}
+/* Where the text runs from edge to edge the way back is a line of the bar, never a patch over the words. */
+@media (max-width: 1179px) {
+  .bar .trail {
+    position: static; grid-column: 1 / -1; max-width: none; gap: 0.7rem; margin: -0.2rem 0 -0.15rem;
+    font-size: 0.6rem; white-space: nowrap;
+  }
+  .bar .trail .back {
+    flex: 0 1 auto; min-width: 0; display: block; line-height: 28px; padding: 0 0.1rem; overflow: hidden; text-overflow: ellipsis;
+    background: transparent; color: var(--rubric); box-shadow: none;
+  }
+  .bar .trail .back:hover { background: transparent; text-decoration: underline; }
+  .bar .trail button { flex: none; padding: 0.3rem 0.55rem; }
+  .bar .trail ol { order: 3; margin: 0.1rem 0 0.35rem; box-shadow: none; white-space: normal; }
+  body.read .bar .trail { opacity: 1; }
+}
+/* What is his, said once over the text. */
+.whose { max-width: var(--tw); margin: 0 0 1.25rem; font-size: 0.7rem; line-height: 1.5; color: var(--muted); }
+.whose .wr, body.read .whose .ws { display: none; }
+body.read .whose .wr { display: inline; }
+.flow > .whose + .sub { margin-top: 0; }
+#results h2 { scroll-margin-top: 4.6rem; }
+.nt { display: none; }
 
 /* ---------------------------------------------------------------- doors */
 
@@ -692,6 +722,12 @@ body.read .nk { display: none; }
   .bar.has-book #book { width: 100%; }
   .menu-btn { display: inline-block; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 2px; padding: 0.42rem 0.8rem; cursor: pointer; }
   .menu-btn[aria-expanded="true"] { border-color: var(--rubric); color: var(--rubric); }
+  .bar .nt { display: inline-block; padding: 0.42rem 0.6rem; }
+  /* in a book the bar is one row while reading: the way back is in the Menu with the rest */
+  .bar.has-book .trail { display: none; }
+  .bar.has-book.open .trail { display: flex; margin: 0; padding-top: 0.35rem; border-top: 1px solid var(--rule); }
+  /* a field set smaller than 16px makes an iPhone pull the whole page in toward it */
+  .go input { font-size: 16px; letter-spacing: 0.01em; }
   .bar.has-book .ctl { display: none; }
   .bar.has-book.open .ctl { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0.65rem 0 0.3rem; border-top: 1px solid var(--rule); }
   .bar.has-book.open .ctl::before { content: ""; flex-basis: 100%; order: 1; height: 0; margin-top: -0.6rem; }

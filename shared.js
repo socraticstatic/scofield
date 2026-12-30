@@ -24,16 +24,20 @@
     }
     return null;
   }
-  // "rom 3 24", "1 cor 13:4", "John 3.16", "psalm 23"
+  // "rom 3 24", "1 cor 13:4", "John 3.16", "psalm 23", "Rom 3:21-26", "Philemon 6"
   function parseRef(q) {
-    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)\.?\s*(\d+)?(?:\s*[:.,\s]\s*(\d+))?\s*$/i.exec(q);
+    var m = /^\s*((?:[1-3]\s*)?[a-z]+(?:\s+of\s+[a-z]+)?)\.?\s*(\d+)?(?:\s*[:.,\s]\s*(\d+))?(?:\s*[-\u2010-\u2015]\s*(?:(\d+)\s*[:.]\s*)?(\d+))?\s*$/i.exec(q);
     if (!m) return null;
     var b = findBook(m[1]);
     if (!b) return null;
-    var c = m[2] ? +m[2] : 0, v = m[3] ? +m[3] : 0;
+    var c = m[2] ? +m[2] : 0, v = m[3] ? +m[3] : 0, to = m[5] && !m[4] ? +m[5] : 0;
+    // a book of one chapter is cited by the verse alone: Philemon 6, Jude 3-4
+    if (b[2] === 1 && c > 1 && !v) { v = c; c = 1; }
+    else if (!v) to = 0;              // "Ps 1-2" names chapters: the first is opened
     if (c > b[2]) return null;
-    return { id: b[0], name: b[1], c: c, v: v,
-      href: c ? b[0] + "-" + c + ".html" + (v ? "#v" + c + "-" + v : "") : b[0] + ".html" };
+    if (to <= v) to = 0;
+    return { id: b[0], name: b[1], c: c, v: v, to: to,
+      href: c ? b[0] + "-" + c + ".html" + (to ? "?to=" + to : "") + (v ? "#v" + c + "-" + v : "") : b[0] + ".html" };
   }
   window.__parseRef = parseRef;
   // An address written before each chapter had its own page (ROM.html#v3-21),
@@ -88,7 +92,7 @@
       var q = box.value.trim();
       var r = q && parseRef(q);
       hint.textContent = !q ? "" : r
-        ? "Go to " + r.name + (r.c ? " " + r.c + (r.v ? ":" + r.v : "") : "")
+        ? "Go to " + r.name + (r.c ? " " + r.c + (r.v ? ":" + r.v + (r.to ? "-" + r.to : "") : "") : "")
         : "Search for \u201c" + q + "\u201d";
       hint.hidden = !q;
     };
@@ -186,13 +190,23 @@
       });
       var clear = document.createElement("button");
       clear.type = "button"; clear.className = "clear"; clear.textContent = "Clear";
-      clear.addEventListener("click", function () { write([]); wrap.remove(); });
+      clear.addEventListener("click", function () { write([]); wrap.remove(); document.body.classList.remove("trailed"); });
       more.addEventListener("click", function () { list.hidden = !list.hidden; clear.hidden = list.hidden; });
       clear.hidden = true;
       wrap.appendChild(more); wrap.appendChild(list); wrap.appendChild(clear);
     }
-    // not shown while the reader is still on the place they left
-    if (last.href !== file + location.search + location.hash) document.body.appendChild(wrap);
+    // Not shown while the reader is still on the place they left. Where the text
+    // fills the screen from edge to edge it sits in the bar, never on the words.
+    if (last.href !== file + location.search + location.hash) {
+      var narrow = window.matchMedia("(max-width: 1179px)");
+      var place = function () {
+        var b = document.querySelector(".bar");
+        (narrow.matches && b ? b : document.body).appendChild(wrap);
+        document.body.classList.add("trailed");
+      };
+      place();
+      if (narrow.addEventListener) narrow.addEventListener("change", place);
+    }
   }
   // -------------------------------------------------- the bar on a phone
   // The first row scrolls away and the second stays. In a book, Menu opens the rest.
@@ -213,7 +227,7 @@
     window.addEventListener("load", lift);
     if (menu) {
       menu.addEventListener("click", function () { open(!bar.classList.contains("open")); });
-      ctl.addEventListener("click", function (e) { if (e.target.closest("a, #leaf")) open(false); });
+      ctl.addEventListener("click", function (e) { if (e.target.closest("a, #leaf, [data-mode]")) open(false); });
       document.addEventListener("click", function (e) { if (bar.classList.contains("open") && !bar.contains(e.target)) open(false); });
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && bar.classList.contains("open")) { open(false); menu.focus(); }

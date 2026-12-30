@@ -217,7 +217,16 @@
       openNote(n);
     }
   });
+  // A range asked for in the bar (ROM-3.html?to=26#v3-21): every verse of it is marked.
+  function markRange() {
+    var from = /^#v(\d+)-(\d+)$/.exec(location.hash), to = +(new URLSearchParams(location.search).get("to") || 0), k, v;
+    Array.prototype.forEach.call(page.querySelectorAll(".v.sel"), function (x) { x.classList.remove("sel"); });
+    if (!from || to <= +from[2]) return;
+    for (k = +from[2]; k <= to; k++) { v = document.getElementById("v" + from[1] + "-" + k); if (v) v.classList.add("sel"); }
+  }
+  markRange();
   window.addEventListener("hashchange", function () {
+    markRange();
     layout();
     var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (t && t.classList.contains("note")) t.scrollIntoView({ block: "center", behavior: "instant" });
@@ -372,6 +381,8 @@
       b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
     });
     citeButton.setAttribute("aria-pressed", String(cite && mode !== "read"));
+    var nt = document.getElementById("read-tog");
+    if (nt) nt.setAttribute("aria-pressed", String(mode === "read"));
     citeButton.disabled = mode === "read";
     try {
       localStorage.setItem("scofield.mode", mode);
@@ -385,8 +396,21 @@
     mode = localStorage.getItem("scofield.mode") || "study";
     cite = !!localStorage.getItem("scofield.cite");
   } catch (err) { /* defaults stand */ }
+  // The notes come and go between the paragraphs: the verse being read stays where it is.
+  function keepPlace(change) {
+    var bar = document.querySelector(".bar"), floor = bar ? bar.getBoundingClientRect().bottom : 0;
+    var vs = page.querySelectorAll(".v"), at = null, i, y;
+    for (i = 0; i < vs.length; i++) if (vs[i].getBoundingClientRect().bottom > floor) { at = vs[i]; break; }
+    y = at && at.getBoundingClientRect().top;
+    change();
+    if (at && window.scrollY > 0) window.scrollBy({ top: at.getBoundingClientRect().top - y, behavior: "instant" });
+  }
   modeButtons.forEach(function (b) {
-    b.addEventListener("click", function () { mode = b.dataset.mode; apply(mode, cite); });
+    b.addEventListener("click", function () { keepPlace(function () { mode = b.dataset.mode; apply(mode, cite); }); });
+  });
+  var notesButton = document.getElementById("read-tog");
+  if (notesButton) notesButton.addEventListener("click", function () {
+    keepPlace(function () { mode = mode === "read" ? "study" : "read"; apply(mode, cite); });
   });
   citeButton.addEventListener("click", function () { cite = !cite; apply(mode, cite); });
 
