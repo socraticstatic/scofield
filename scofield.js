@@ -131,10 +131,19 @@
           var t = d.v[m[2] + ":" + v];
           if (t) out.push({ n: v, t: t });
         }
-        return { more: +m[4] > +m[3] + 5, verses: out };
+        // ends: this part runs to the last verse of its chapter
+        return { more: +m[4] > +m[3] + 5, verses: out, book: m[1], c: +m[2], from: +m[3], ends: !d.v[m[2] + ":" + (+m[4] + 1)] };
       });
     })).then(function (groups) {
       if (popOwner !== link) return;
+      // A range over chapters ("Jeremiah 1:1-36:23") comes as one part a chapter. Show where it
+      // begins and say there is more; thirty-six chapters are not a preview.
+      groups = groups.filter(function (g, i) {
+        var a = groups[i - 1];
+        if (!a || !a.ends || a.book !== g.book || g.c !== a.c + 1 || g.from !== 1) return true;
+        var head = a; while (head.run) head = head.run;
+        head.more = true; g.run = head; return false;
+      });
       pop.textContent = "";
       var h = document.createElement("h4");
       h.textContent = link.textContent.trim().replace(/[,;.]+$/, "");
