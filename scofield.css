@@ -310,7 +310,7 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .essay-page .from { max-width: 36rem; margin: 2.6rem 0 0; font-size: 0.8rem; color: var(--muted); }
 /* the newcomer's page, the line on the home page that leads to it, and the way on from each piece */
 .home-page .new { margin: -2.2rem 0 3.2rem; font-size: 0.95rem; color: var(--note); }
-.new a, .onward a, .pieces .more a, .told a { color: var(--rubric); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.new a, .onward a, .pieces .more a { color: var(--rubric); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 .new a, .pieces .more a { display: inline-block; padding: 0.3rem 0; }
 .pieces .more { margin: 1rem 0 0; font-size: 0.8rem; }
 .pieces .about { max-width: 36rem; margin: 0 0 1.2rem; color: var(--note); font-size: 0.9rem; }
@@ -318,9 +318,16 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .essay-page .onward + .pn { margin-top: 1.6rem; }
 .start-page .lede { margin-bottom: 2.6rem; }
 .start-page .doors { margin-bottom: 1rem; }
-.told { max-width: 36rem; line-height: 1.6; }
-.told p { margin: 0 0 0.9em; }
-.start-page .srcs { columns: 1; max-width: 36rem; }
+/* one measure to a page. A piece is a single column, centred, and its title, its text and its foot share
+   both edges. The newcomer's page keeps the wide frame of the home page, and its prose fills that frame
+   in two columns, so nothing stops short of the doors above it or the list below. */
+.index-page.essay-page { max-width: 39.2rem; }
+.about-book { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3.5rem; line-height: 1.6; }
+.about-book p { margin: 0 0 0.9em; }
+.start-page .srcs { column-gap: 3.5rem; }
+.start-page .srcs h2 { column-span: all; }
+.start-page .srcs p { break-inside: auto; orphans: 2; widows: 2; }
+@media (max-width: 820px) { .about-book { grid-template-columns: 1fr; max-width: 36rem; } }
 .start-page .srcs a { padding: 0.22rem 0; }
 /* the list is arrived at from the foot of every piece: its heading lands clear of the bar, which is two rows on a phone */
 #before { scroll-margin-top: 7.4rem; }
