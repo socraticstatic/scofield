@@ -322,6 +322,8 @@ dialog.sheet .close:hover { color: var(--rubric); }
 .told p { margin: 0 0 0.9em; }
 .start-page .srcs { columns: 1; max-width: 36rem; }
 .start-page .srcs a { padding: 0.22rem 0; }
+/* the list is arrived at from the foot of every piece: its heading lands clear of the bar, which is two rows on a phone */
+#before { scroll-margin-top: 7.4rem; }
 
 .index-page h2 { margin-top: 3.4rem; }
 .essays, .heads { columns: 3; column-gap: 2.4rem; font-size: 0.78rem; line-height: 1.45; }
