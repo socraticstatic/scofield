@@ -27,7 +27,8 @@
   // What is asked for begins a word. Before it stands neither a letter nor a figure: "hind" is not
   // found in "behind", nor "5:1" in "15:1". The database holds to the same rule.
   var BEFORE = "(^|[^a-z0-9])";
-  // The scripture is set with curled apostrophes and his notes with straight ones: either is the other.
+  // The scripture and his notes are set with curled apostrophes and a keyboard types a straight one:
+  // either is the other.
   function rx(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['\u2019]"); }
   // The scripture here keeps its old spellings: Saviour, honour, judgment, shew. A word typed
   // the way it is spelled now is looked for both ways. The list (tools/spell.py) holds only pairs
@@ -87,7 +88,8 @@
     });
   }
   // The database looks for the letters as they are sent. A word with an apostrophe is asked for
-  // twice, curled for the scripture and straight for his notes, and the two answers are one.
+  // twice, curled as the scripture and his notes are set and straight as it was typed, and the two
+  // answers are one.
   function asked1(ts) {
     if (!ts.some(function (t) { return t.indexOf("'") >= 0; })) return db.rpc("find", { terms: ts });
     var curled = ts.map(function (t) { return t.replace(/'/g, "\u2019"); });
