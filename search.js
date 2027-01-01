@@ -26,7 +26,8 @@
   }
   // What is asked for begins a word. Before it stands neither a letter nor a figure: "hind" is not
   // found in "behind", nor "5:1" in "15:1". The database holds to the same rule.
-  var BEFORE = "(^|[^a-z0-9])";
+  // The page's two ligatures are letters: "sar" is not found in "C\u00e6sar".
+  var BEFORE = "(^|[^a-z0-9\u00e6\u0153])";
   // The scripture and his notes are set with curled apostrophes and a keyboard types a straight one:
   // either is the other.
   function rx(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['\u2019]"); }
